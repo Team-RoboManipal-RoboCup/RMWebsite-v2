@@ -34,7 +34,6 @@ export const SparklesCore = (props: ParticlesProps): React.JSX.Element => {
 	// eslint-disable-next-line @typescript-eslint/require-await
 	const particlesLoaded = async (container?: Container): Promise<void> => {
 		if (container) {
-			console.log(container);
 			void controls.start({
 				opacity: 1,
 				transition: {

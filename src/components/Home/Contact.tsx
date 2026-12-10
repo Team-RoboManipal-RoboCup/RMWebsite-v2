@@ -10,7 +10,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { BeatLoader } from "react-spinners";
 import { Slide, toast, ToastContainer } from "react-toastify";
-import { z } from "zod";
 
 import { sendMessage } from "@/app/actions/sendMessage";
 import { Button } from "@/components/ui/button";
@@ -18,18 +17,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { type ContactFormType, ContactSchema } from "@/lib/contactSchema";
 import { slideIn, textVariant } from "@/lib/motion";
 
 import SectionWrapper from "../wrappers/SectionWrapper";
-
-export const ContactSchema = z.object({
-	firstName: z.string().min(3).max(50),
-	lastName: z.string().min(3).max(50),
-	email: z.string().email(),
-	message: z.string().min(10).max(500),
-});
-
-export type ContactFormType = z.infer<typeof ContactSchema>;
 
 export function Contact(): React.JSX.Element {
 	const [disabled, setDisabled] = useState(false);
@@ -47,15 +38,25 @@ export function Contact(): React.JSX.Element {
 
 	const OnSubmit = async (data: ContactFormType): Promise<void> => {
 		setDisabled(true);
-		const response = await sendMessage(data);
-		setDisabled(false);
-		if (response.errors) {
-			return Object.entries(response.errors).forEach(([key, value]) => {
-				toast.error(`${key}: ${value[0]}`);
-			});
+		try {
+			const response = await sendMessage(data);
+			if (response.errors) {
+				Object.entries(response.errors).forEach(([key, value]) => {
+					toast.error(`${key}: ${value[0]}`);
+				});
+				return;
+			}
+			if (response.error) {
+				toast.error(response.error);
+				return;
+			}
+			setSent(true);
+			reset();
+		} catch {
+			toast.error("Something went wrong while sending your message. Please try again.");
+		} finally {
+			setDisabled(false);
 		}
-		setSent(true);
-		reset();
 	};
 
 	const handleInputChange = (): void => {
@@ -144,6 +145,14 @@ export function Contact(): React.JSX.Element {
 										/>
 										<span className="mt-2 text-xs text-red-500">{errors.message?.message}</span>
 									</div>
+									<input
+										type="text"
+										tabIndex={-1}
+										autoComplete="off"
+										aria-hidden="true"
+										className="hidden"
+										{...register("website")}
+									/>
 									<Button
 										disabled={disabled || sent}
 										type="submit"

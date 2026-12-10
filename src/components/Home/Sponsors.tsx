@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import useSponsors from "@/lib/hooks/useSponsors";
 import { slideIn, textVariant } from "@/lib/motion";
+import { getSafeHttpUrl } from "@/lib/security";
 
 import SectionWrapper from "../wrappers/SectionWrapper";
 
@@ -56,42 +57,47 @@ export function Sponsors(): React.JSX.Element {
 					}}
 					className="w-full">
 					<CarouselContent>
-						{sponsors.map((sponsor, index) => (
-							<CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
-								<div className="p-1">
-									<Card className="border-none">
-										<CardContent className="flex h-72 cursor-pointer items-center justify-center p-6">
-											<Link href={sponsor.url} target="_blank" rel="noopener noreferrer">
-												<Image
-													src={
-														mounted &&
-														resolvedTheme === "light" &&
-														LIGHT_OVERRIDES[sponsor.name]
-															? LIGHT_OVERRIDES[sponsor.name]
-															: (sponsor.image as string)
-													}
-													alt={sponsor.name}
-													width={40}
-													height={40}
-													priority={
-														mounted &&
-														resolvedTheme === "light" &&
-														!!LIGHT_OVERRIDES[sponsor.name]
-													}
-													className={
-														mounted &&
-														resolvedTheme === "light" &&
-														LIGHT_OVERRIDES[sponsor.name]
-															? "h-full w-full object-contain mix-blend-multiply contrast-125 transition-none"
-															: "h-full w-full object-contain contrast-125 drop-shadow-md transition-none dark:mix-blend-normal dark:contrast-100"
-													}
-												/>
-											</Link>
-										</CardContent>
-									</Card>
-								</div>
-							</CarouselItem>
-						))}
+						{sponsors.map((sponsor, index) => {
+							const safeSponsorUrl = getSafeHttpUrl(sponsor.url);
+							const sponsorImage = (
+								<Image
+									src={
+										mounted && resolvedTheme === "light" && LIGHT_OVERRIDES[sponsor.name]
+											? LIGHT_OVERRIDES[sponsor.name]
+											: (sponsor.image as string)
+									}
+									alt={sponsor.name}
+									width={40}
+									height={40}
+									priority={mounted && resolvedTheme === "light" && !!LIGHT_OVERRIDES[sponsor.name]}
+									className={
+										mounted && resolvedTheme === "light" && LIGHT_OVERRIDES[sponsor.name]
+											? "h-full w-full object-contain mix-blend-multiply contrast-125 transition-none"
+											: "h-full w-full object-contain contrast-125 drop-shadow-md transition-none dark:mix-blend-normal dark:contrast-100"
+									}
+								/>
+							);
+							return (
+								<CarouselItem key={sponsor._id || index} className="md:basis-1/2 lg:basis-1/3">
+									<div className="p-1">
+										<Card className="border-none">
+											<CardContent className="flex h-72 cursor-pointer items-center justify-center p-6">
+												{safeSponsorUrl ? (
+													<Link
+														href={safeSponsorUrl}
+														target="_blank"
+														rel="noopener noreferrer">
+														{sponsorImage}
+													</Link>
+												) : (
+													sponsorImage
+												)}
+											</CardContent>
+										</Card>
+									</div>
+								</CarouselItem>
+							);
+						})}
 					</CarouselContent>
 					<CarouselPrevious />
 					<CarouselNext />

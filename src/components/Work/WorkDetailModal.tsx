@@ -12,6 +12,7 @@ import { RiExternalLinkLine } from "react-icons/ri";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Work } from "@/lib/models";
+import { getSafeHttpUrl } from "@/lib/security";
 
 interface WorkDetailModalProps {
 	work: Work;
@@ -21,6 +22,8 @@ interface WorkDetailModalProps {
 
 export function WorkDetailModal({ work, isOpen, onClose }: WorkDetailModalProps): React.ReactElement | null {
 	if (!isOpen) return null;
+
+	const safeWorkLink = getSafeHttpUrl(work.link);
 
 	return (
 		<div
@@ -80,8 +83,8 @@ export function WorkDetailModal({ work, isOpen, onClose }: WorkDetailModalProps)
 					</p>
 				</div>
 
-				{work.link && (
-					<Link href={work.link} target="_blank" rel="noopener noreferrer" className="mt-4 w-full">
+				{safeWorkLink && (
+					<Link href={safeWorkLink} target="_blank" rel="noopener noreferrer" className="mt-4 w-full">
 						<Button className="w-full gap-2">
 							<RiExternalLinkLine className="h-4 w-4" />
 							View Project

@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { TeamMember } from "@/lib/models";
 import { fadeIn } from "@/lib/motion";
+import { getSafeEmail, getSafeHttpUrl } from "@/lib/security";
 
 import { Separator } from "../ui/separator";
 
@@ -20,6 +21,10 @@ const captializeName = (original: string): string => {
 };
 
 export default function TeamCard({ member }: { member: TeamMember }): React.ReactElement {
+	const safeEmail = getSafeEmail(member.mail);
+	const safeLinkedin = getSafeHttpUrl(member.linkedin);
+	const safeGithub = getSafeHttpUrl(member.github);
+
 	return (
 		<motion.div
 			variants={fadeIn("up", "spring", 0.2, 0.65)}
@@ -46,18 +51,18 @@ export default function TeamCard({ member }: { member: TeamMember }): React.Reac
 				<CardFooter className="flex h-full w-full flex-col items-center justify-evenly pb-4">
 					<Separator className="mb-4" />
 					<div className="flex h-full w-full flex-row items-center justify-evenly">
-						{member.mail && (
-							<Link href={`mailto:${member.mail}`} target="_blank" rel="noreferrer">
+						{safeEmail && (
+							<Link href={`mailto:${safeEmail}`} target="_blank" rel="noopener noreferrer">
 								<BiLogoGmail className="h-4 w-4" />
 							</Link>
 						)}
-						{member.linkedin && (
-							<Link href={member.linkedin} target="_blank" rel="noreferrer">
+						{safeLinkedin && (
+							<Link href={safeLinkedin} target="_blank" rel="noopener noreferrer">
 								<FaLinkedinIn className="h-4 w-4" />
 							</Link>
 						)}
-						{member.github && (
-							<Link href={member.github} target="_blank" rel="noreferrer">
+						{safeGithub && (
+							<Link href={safeGithub} target="_blank" rel="noopener noreferrer">
 								<FaGithub className="h-4 w-4" />
 							</Link>
 						)}

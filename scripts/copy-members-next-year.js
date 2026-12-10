@@ -49,12 +49,17 @@ async function run() {
 		{ sourceYear: SOURCE_YEAR }
 	);
 
-	const existingTargetDocs = await client.fetch(
-		`*[_type == "teamMember" && year == $targetYear]{ name }`,
-		{ targetYear: TARGET_YEAR }
-	);
+	const existingTargetDocs = await client.fetch(`*[_type == "teamMember" && year == $targetYear]{ name }`, {
+		targetYear: TARGET_YEAR,
+	});
 	const existingNames = new Set(
-		existingTargetDocs.map((d) => String(d.name || "").trim().toLowerCase()).filter(Boolean)
+		existingTargetDocs
+			.map((d) =>
+				String(d.name || "")
+					.trim()
+					.toLowerCase()
+			)
+			.filter(Boolean)
 	);
 
 	console.log(`Found ${sourceDocs.length} source members in ${SOURCE_YEAR}.`);
@@ -64,7 +69,9 @@ async function run() {
 	let skippedCount = 0;
 
 	for (const doc of sourceDocs) {
-		const normalizedName = String(doc.name || "").trim().toLowerCase();
+		const normalizedName = String(doc.name || "")
+			.trim()
+			.toLowerCase();
 		if (existingNames.has(normalizedName)) {
 			console.log(`[SKIP] ${doc.name} (already exists in ${TARGET_YEAR})`);
 			skippedCount++;
@@ -84,7 +91,11 @@ async function run() {
 		};
 
 		if (DRY_RUN) {
-			console.log(`[DRY RUN] Would copy: ${doc.name} (${doc.subsystem || "none"}) | ${doc.role} -> Senior Member (${TARGET_YEAR})`);
+			console.log(
+				`[DRY RUN] Would copy: ${doc.name} (${doc.subsystem || "none"}) | ${
+					doc.role
+				} -> Senior Member (${TARGET_YEAR})`
+			);
 			copiedCount++;
 			continue;
 		}
