@@ -3,23 +3,23 @@
 import React, { useEffect, useMemo } from "react";
 
 import TeamCategory from "@/components/Team/TeamCategory";
+import useActiveTeamYear from "@/lib/hooks/useActiveTeamYear";
 import useMembers from "@/lib/hooks/useMembers";
 
 import { AlumniDatePicker } from "./AlumniDatePicker";
 
-const CURRENT_ACADEMIC_YEAR_START = 2025;
-
 function AlumniTeamData(): React.ReactElement {
 	const members = useMembers();
+	const activeYear = useActiveTeamYear();
 	const [date, setDate] = React.useState<Date | undefined>(undefined);
 	const [displayYear, setDisplayYear] = React.useState<number | undefined>(undefined);
 	const [alumniYears, setAlumniYears] = React.useState<number[]>([]);
 	const [minDate, maxDate] = useMemo<[Date | undefined, Date | undefined]>(() => {
-		if (Object.keys(members).length === 0) return [undefined, undefined];
+		if (activeYear === undefined || Object.keys(members).length === 0) return [undefined, undefined];
 
 		const alumniMembers = Object.entries(members).filter(([year]) => {
 			const yearNum = parseInt(year);
-			return yearNum < CURRENT_ACADEMIC_YEAR_START;
+			return yearNum < activeYear;
 		});
 
 		if (alumniMembers.length === 0) return [undefined, undefined];
@@ -29,15 +29,16 @@ function AlumniTeamData(): React.ReactElement {
 		const maxYear = Math.max(...startYears);
 
 		return [new Date(minYear, 0, 1), new Date(maxYear, 0, 1)];
-	}, [members]);
+	}, [members, activeYear]);
 
 	useEffect(() => {
+		if (activeYear === undefined) return;
 		const collected = Object.keys(members)
 			.map((year) => parseInt(year))
-			.filter((year) => year < CURRENT_ACADEMIC_YEAR_START)
+			.filter((year) => year < activeYear)
 			.sort((a, b) => b - a);
 		setAlumniYears(collected);
-	}, [members]);
+	}, [members, activeYear]);
 
 	useEffect(() => {
 		if (!Array.isArray(alumniYears) || alumniYears.length === 0) return;
@@ -67,11 +68,11 @@ function AlumniTeamData(): React.ReactElement {
 	}, [maxDate, date]);
 
 	useEffect(() => {
-		if (!date) return;
+		if (!date || activeYear === undefined) return;
 		const y = date.getFullYear();
 		const yearMembers = members[String(y)];
 		if (Array.isArray(yearMembers)) {
-			if (y < CURRENT_ACADEMIC_YEAR_START) {
+			if (y < activeYear) {
 				setDisplayYear(y);
 				if (typeof window !== "undefined") {
 					window.localStorage.setItem("alumniYear", String(y));
@@ -91,7 +92,7 @@ function AlumniTeamData(): React.ReactElement {
 			}
 		}
 		if (nearest !== undefined) setDisplayYear(nearest);
-	}, [date, members, alumniYears]);
+	}, [date, members, alumniYears, activeYear]);
 
 	return (
 		<div className="relative z-0 mx-auto h-full w-full max-w-7xl px-4 py-10 sm:px-16 sm:py-16">

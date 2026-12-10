@@ -5,6 +5,8 @@ import { HiMiniWrenchScrewdriver } from "react-icons/hi2";
 import { IoIosPodium } from "react-icons/io";
 import { RiGalleryFill, RiTeamFill } from "react-icons/ri";
 
+export const DEFAULT_ACTIVE_TEAM_YEAR = 2025;
+
 interface NavLinkItem {
 	label: string;
 	route: string;

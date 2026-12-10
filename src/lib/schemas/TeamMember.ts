@@ -1,11 +1,4 @@
-const currentYear = new Date().getFullYear();
-const startYear = 2010;
-const years = Array.from({ length: currentYear - startYear + 1 })
-	.map((_, i) => {
-		const y = startYear + i;
-		return { title: String(y), value: String(y) };
-	})
-	.reverse();
+import { getTeamYearOptions } from "./teamYears";
 
 export default {
 	name: "teamMember",
@@ -23,7 +16,7 @@ export default {
 			title: "Year",
 			type: "string",
 			options: {
-				list: years,
+				list: getTeamYearOptions(),
 			},
 		},
 		{
