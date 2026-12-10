@@ -9,13 +9,14 @@ export const client = createClient({
 	useCdn,
 });
 
-export const previewClient = previewDrafts
-	? createClient({
-			apiVersion,
-			dataset,
-			projectId,
-			useCdn: false,
-			perspective: "previewDrafts",
-			token,
-	  })
-	: client;
+export const previewClient =
+	previewDrafts && token
+		? createClient({
+				apiVersion,
+				dataset,
+				projectId,
+				useCdn: false,
+				perspective: "previewDrafts",
+				token,
+		  })
+		: client;

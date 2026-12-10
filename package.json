@@ -62,7 +62,8 @@
 		"semi": true,
 		"printWidth": 120,
 		"bracketSpacing": true,
-		"bracketSameLine": true
+		"bracketSameLine": true,
+		"endOfLine": "auto"
 	},
 	"dependencies": {
 		"@hookform/resolvers": "^3.3.4",

@@ -3,7 +3,7 @@ require("dotenv").config({ path: ".env.local" });
 
 const SANITY_PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const SANITY_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
-const SANITY_TOKEN = process.env.NEXT_PUBLIC_SANITY_TOKEN;
+const SANITY_TOKEN = process.env.SANITY_API_TOKEN;
 const DRY_RUN = process.env.DRY_RUN !== "false";
 
 if (!SANITY_PROJECT_ID) {
@@ -60,7 +60,7 @@ async function run() {
 
 		if (!DRY_RUN) {
 			if (!SANITY_TOKEN) {
-				console.error("SANITY_TOKEN required to apply changes. Set it in .env.local");
+				console.error("SANITY_API_TOKEN required to apply changes. Set it in .env.local");
 				process.exit(1);
 			}
 

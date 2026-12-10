@@ -16,7 +16,7 @@ export const useCdn =
 		: process.env.NODE_ENV === "production";
 
 export const previewDrafts = process.env.NEXT_PUBLIC_SANITY_PREVIEW === "true";
-export const token = process.env.NEXT_PUBLIC_SANITY_TOKEN;
+export const token = typeof window === "undefined" ? process.env.SANITY_API_TOKEN : undefined;
 
 function assertValue<T>(v: T | undefined, errorMessage: string): T {
 	if (v === undefined) {
