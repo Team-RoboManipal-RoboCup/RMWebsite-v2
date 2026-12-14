@@ -1,15 +1,5 @@
-import React from "react";
+import { redirect } from "next/navigation";
 
-import Footer from "@/components/Footer";
-import Navbar from "@/components/Navbar";
-import RobocupPage from "@/components/Robocup/RobocupPage";
-
-export default function Page(): React.ReactElement {
-	return (
-		<>
-			<Navbar />
-			<RobocupPage />
-			<Footer />
-		</>
-	);
+export default function RoboCupRedirectPage(): never {
+	redirect("/competitions");
 }

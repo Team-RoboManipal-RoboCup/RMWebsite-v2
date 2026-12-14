@@ -1,139 +1,117 @@
 import { FacebookIcon, InstagramIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { FaLinkedinIn, FaYoutube } from "react-icons/fa";
-import { MdBiotech } from "react-icons/md";
+
+import { navLinks } from "@/lib/constants";
 
 export default function Footer(): React.JSX.Element {
 	return (
-		<footer className="bg-secondary/60 py-12 dark:bg-secondary/20">
-			<div className="container mx-auto space-y-8 px-4 lg:px-6">
-				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:place-content-center md:justify-items-center lg:grid-cols-3 lg:place-content-start lg:justify-items-start">
+		<footer className="border-t border-white/10 bg-background py-14 text-sm">
+			<div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+				<div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+					<div className="space-y-4 lg:col-span-2">
+						<Link href="/" className="inline-flex items-center">
+							<Image
+								src="/logo_dark.png"
+								alt="RoboManipal"
+								width={140}
+								height={40}
+								className="h-9 w-auto object-contain"
+							/>
+						</Link>
+						<p className="max-w-md leading-relaxed text-muted-foreground">
+							Official student robotics team of MAHE, Manipal since 2010. Designing autonomous systems,
+							custom actuators, and applied robotics research.
+						</p>
+					</div>
+
 					<div>
-						<h3 className="mb-3 text-lg font-bold">Quick Links</h3>
-						<ul className="space-y-2 text-gray-600">
+						<h3 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+							Pages
+						</h3>
+						<ul className="space-y-2.5 text-foreground/80">
+							{navLinks.map((link) => (
+								<li key={link.route}>
+									<Link className="transition-colors hover:text-white" href={link.route}>
+										{link.label}
+									</Link>
+								</li>
+							))}
+						</ul>
+					</div>
+
+					<div>
+						<h3 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+							Home
+						</h3>
+						<ul className="space-y-2.5 text-foreground/80">
 							<li>
-								<Link className="transition-all duration-300 ease-in-out hover:text-primary" href="/">
-									Home
+								<Link className="transition-colors hover:text-white" href="/">
+									Overview
 								</Link>
 							</li>
 							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/#about">
+								<Link className="transition-colors hover:text-white" href="/#about">
 									About
 								</Link>
 							</li>
 							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/robocup">
-									RoboCup
-								</Link>
-							</li>
-							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/#contact">
-									Contact
-								</Link>
-							</li>
-							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/#sponsors">
+								<Link className="transition-colors hover:text-white" href="/#sponsors">
 									Sponsors
 								</Link>
 							</li>
-						</ul>
-					</div>
-					<div>
-						<h3 className="mb-3 text-lg font-bold">Others</h3>
-						<ul className="space-y-2 text-gray-600">
 							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/gallery">
-									Gallery
+								<Link className="transition-colors hover:text-white" href="/#faq">
+									FAQ
 								</Link>
 							</li>
 							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/competitions">
-									Competitions
-								</Link>
-							</li>
-							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/work">
-									Work
-								</Link>
-							</li>
-							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/team/current">
-									Current Team
-								</Link>
-							</li>
-							<li>
-								<Link
-									className="transition-all duration-300 ease-in-out hover:text-primary"
-									href="/team/alumni">
-									Alumni
+								<Link className="transition-colors hover:text-white" href="/#contact">
+									Contact
 								</Link>
 							</li>
 						</ul>
-					</div>
-					<div className="col-span-2 flex flex-col items-center lg:col-span-1">
-						<div className="flex items-center space-x-2">
-							<MdBiotech className="h-8 w-8" />
-							<span className="text-lg font-bold">RoboManipal</span>
-						</div>
-						<p className="mt-2 text-center text-gray-600">
-							Driving innovation in robotics. We design, build, and program advanced systems, fostering
-							understanding of mechanics and software, promoting teamwork, and pushing technological
-							boundaries.
-						</p>
 					</div>
 				</div>
-				<hr className="mt-8" />
-				<div className="mt-8 flex items-center justify-between">
-					<div className="flex items-center space-x-2">
-						<span className="hidden text-gray-600 sm:block">Powered by</span>
-						<MdBiotech className="h-6 w-6" />
-						<span className="text-lg font-bold">RoboManipal</span>
-					</div>
-					<div className="flex items-center space-x-4">
+
+				<div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
+					<p className="font-mono text-xs text-muted-foreground">
+						© {new Date().getFullYear()} Team RoboManipal · MIT, MAHE Manipal
+					</p>
+					<div className="flex items-center gap-5">
 						<Link
 							href="https://www.facebook.com/RoboManipal/"
 							target="_blank"
 							rel="noopener noreferrer"
-							passHref>
-							<FacebookIcon className="h-6 w-6 text-blue-400 transition-all duration-300 ease-in-out hover:text-blue-500" />
+							aria-label="RoboManipal on Facebook"
+							className="text-muted-foreground transition-colors hover:text-white">
+							<FacebookIcon className="h-4 w-4" />
 						</Link>
 						<Link
 							href="https://www.linkedin.com/company/robomanipal/?originalSubdomain=in"
 							target="_blank"
 							rel="noopener noreferrer"
-							passHref>
-							<FaLinkedinIn className="h-6 w-6 text-sky-400 transition-all duration-300 ease-in-out hover:text-sky-500" />
+							aria-label="RoboManipal on LinkedIn"
+							className="text-muted-foreground transition-colors hover:text-white">
+							<FaLinkedinIn className="h-4 w-4" />
 						</Link>
 						<Link
 							href="https://www.instagram.com/team.robomanipal/"
 							target="_blank"
 							rel="noopener noreferrer"
-							passHref>
-							<InstagramIcon className="h-6 w-6 text-pink-400 transition-all duration-300 ease-in-out hover:text-pink-500" />
+							aria-label="RoboManipal on Instagram"
+							className="text-muted-foreground transition-colors hover:text-white">
+							<InstagramIcon className="h-4 w-4" />
 						</Link>
 						<Link
 							href="https://youtube.com/@RoboManipalTeam?feature=shared"
 							target="_blank"
 							rel="noopener noreferrer"
-							passHref>
-							<FaYoutube className="h-6 w-6 text-red-400 transition-all duration-300 ease-in-out hover:text-red-500" />
+							aria-label="RoboManipal on YouTube"
+							className="text-muted-foreground transition-colors hover:text-white">
+							<FaYoutube className="h-4 w-4" />
 						</Link>
 					</div>
 				</div>

@@ -1,7 +1,13 @@
-import { Roboto } from "next/font/google";
+import { JetBrains_Mono, Roboto } from "next/font/google";
 import localFont from "next/font/local";
 
 export const RobotoFont = Roboto({ subsets: ["latin"], weight: ["300", "400", "700"] });
+
+export const MonoFont = JetBrains_Mono({
+	subsets: ["latin"],
+	weight: ["400", "500"],
+	variable: "--font-mono",
+});
 
 export const AntaFont = localFont({
 	src: [

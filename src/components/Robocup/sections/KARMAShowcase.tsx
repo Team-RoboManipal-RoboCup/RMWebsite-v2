@@ -1,102 +1,58 @@
-"use client";
-
-import { motion } from "framer-motion";
 import Image from "next/image";
 import React from "react";
 
-import { fadeIn, textVariant } from "@/lib/motion";
+const FEATURES = [
+	{
+		title: "Custom 6-DOF Arm",
+		desc: "Precision manipulation engineered in-house using accessible, serviceable materials.",
+	},
+	{
+		title: "Autonomous Navigation",
+		desc: "Dead-wheel odometry and dynamic path planning in industrial arena layouts.",
+	},
+	{
+		title: "Real-Time Vision",
+		desc: "Object detection, pose estimation, and pick-and-place verification.",
+	},
+	{
+		title: "BLDC Actuation",
+		desc: "In-house actuator design, custom gearboxes, and power-stage electronics.",
+	},
+];
 
-export default function KARMAShowcase(): React.ReactElement {
+export default function KARMAShowcase(): React.JSX.Element {
 	return (
-		<div className="relative w-full overflow-hidden bg-background px-4 py-20 sm:-mt-20 sm:px-6 md:-mt-[1100px] md:py-0 lg:-mt-20 lg:px-8 lg:py-20">
-			<div className="mx-auto max-w-7xl">
-				<motion.div
-					variants={textVariant()}
-					initial="hidden"
-					whileInView="show"
-					viewport={{ once: true }}
-					className="mb-16 text-center">
-					<h2 className="text-5xl font-black uppercase text-foreground/90 xs:text-6xl sm:text-7xl">
-						Our Robot
-						<br />
-						<span className="text-primary">KARMA</span>
-					</h2>
-				</motion.div>
-
-				<div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-					{/* Image - Full width on mobile, half on desktop */}
-					<motion.div
-						variants={fadeIn("right", "spring", 0.2, 0.75)}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}>
-						<div className="relative flex h-auto items-center justify-center overflow-hidden rounded-2xl bg-muted/30 p-4 shadow-2xl">
-							<Image
-								src="/karma2_edited.jpg"
-								alt="KARMA Robot"
-								width={600}
-								height={400}
-								className="object-contain"
-								sizes="(max-width: 768px) 100vw, 50vw"
-							/>
-						</div>
-					</motion.div>
-
-					{/* Content */}
-					<motion.div
-						variants={fadeIn("left", "spring", 0.2, 0.75)}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}>
-						<div className="space-y-6">
-							<p className="text-lg leading-relaxed text-foreground/70 md:text-xl">
-								KARMA is a testament to Team RoboManipal's engineering excellence and innovation.
-								Developed entirely in-house, KARMA features a cost-effective design, including a
-								custom-built robotic arm made from easily accessible materials. Its electronics,
-								mechanical structures, and software systems, including navigation and object detection
-								modules, are optimized for performance and ease of manufacturing.
-							</p>
-
-							<div className="space-y-4">
-								<h3 className="text-2xl font-bold text-foreground/90">Key Features:</h3>
-								<ul className="space-y-3">
-									{[
-										{
-											title: "Custom Robotic Arm",
-											desc: "Precision manipulation using accessible materials",
-										},
-										{
-											title: "Advanced Navigation",
-											desc: "Autonomous path planning in dynamic environments",
-										},
-										{
-											title: "Vision System",
-											desc: "Real-time object detection and recognition",
-										},
-										{
-											title: "Optimized Electronics",
-											desc: "High-performance, energy-efficient systems",
-										},
-									].map((feature, idx) => (
-										<motion.li
-											key={idx}
-											variants={fadeIn("up", "spring", idx * 0.1, 0.65)}
-											className="flex gap-4">
-											<div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20">
-												<div className="h-2 w-2 rounded-full bg-primary" />
-											</div>
-											<div>
-												<p className="font-semibold text-foreground/90">{feature.title}</p>
-												<p className="text-sm text-foreground/60">{feature.desc}</p>
-											</div>
-										</motion.li>
-									))}
-								</ul>
-							</div>
-						</div>
-					</motion.div>
-				</div>
+		<section className="space-y-8 border-b border-white/10 pb-14">
+			<div className="space-y-2">
+				<h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">Our Robot: KARMA</h2>
+				<p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+					Developed entirely in-house by Team RoboManipal, KARMA pairs a custom 6-DOF robotic arm on an
+					autonomous mobile base with integrated perception, motion planning, and custom motor drivers.
+				</p>
 			</div>
-		</div>
+
+			<div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+				<div className="relative h-72 overflow-hidden rounded-sm border border-white/10 bg-[#050507] sm:h-80 lg:col-span-6">
+					<Image
+						src="/karma3.jpg"
+						alt="KARMA vision sensor and custom gripper"
+						fill
+						className="object-cover"
+						sizes="(max-width: 1024px) 100vw, 50vw"
+					/>
+				</div>
+
+				<dl className="divide-y divide-white/10 border-y border-white/10 lg:col-span-6">
+					{FEATURES.map((feature, idx) => (
+						<div key={feature.title} className="grid gap-2 py-4 sm:grid-cols-12 sm:items-baseline">
+							<dt className="font-mono text-xs uppercase tracking-wider text-muted-foreground sm:col-span-5">
+								0{idx + 1} · {feature.title}
+							</dt>
+							<dd className="text-sm leading-relaxed text-foreground/85 sm:col-span-7">{feature.desc}</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+		</section>
 	);
 }

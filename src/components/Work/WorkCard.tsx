@@ -1,88 +1,94 @@
 "use client";
 
-import { Calendar } from "lucide-react";
 import moment from "moment";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
-import { GoVerified } from "react-icons/go";
-import { LuCalendarClock, LuClock } from "react-icons/lu";
 import { RiExternalLinkLine } from "react-icons/ri";
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Work } from "@/lib/models";
+import { getSafeHttpUrl } from "@/lib/security";
 
-import { Badge } from "../ui/badge";
-import { Separator } from "../ui/separator";
 import { WorkDetailModal } from "./WorkDetailModal";
 
-export default function WorkCard({ work }: { work: Work }): React.JSX.Element {
+interface WorkCardProps {
+	work: Work;
+	onOpenModal?: () => void;
+}
+
+export default function WorkCard({ work, onOpenModal }: WorkCardProps): React.JSX.Element {
 	const [loading, setLoading] = useState(true);
-	const [modalOpen, setModalOpen] = useState(false);
+	const [localModalOpen, setLocalModalOpen] = useState(false);
+	const rawStatus = work.status as string | undefined;
+	const status = rawStatus && rawStatus.length > 0 ? rawStatus : "In Progress";
+	const hasDate = Boolean(work.date as Date | undefined);
+	const safeWorkLink = getSafeHttpUrl(work.link);
+
+	const handleOpen = (): void => {
+		if (onOpenModal) {
+			onOpenModal();
+		} else {
+			setLocalModalOpen(true);
+		}
+	};
+
+	const isCadDiagram = work.title.trim().toLowerCase().includes("a.r.n.a.v");
 
 	return (
 		<>
-			<Card className="flex h-full w-80 flex-col justify-center">
-				<CardHeader className="relative overflow-hidden rounded-t-md p-0">
-					<div
-						className="flex h-64 w-full cursor-pointer items-center justify-center overflow-hidden"
-						onClick={(): void => setModalOpen(true)}
-						role="button"
-						tabIndex={0}
-						onKeyDown={(e): void => {
-							if (e.key === "Enter") {
-								setModalOpen(true);
-							}
-						}}>
+			<article className="group flex h-full flex-col justify-between border-b border-white/10 pb-5">
+				<div>
+					<button
+						type="button"
+						className="relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-sm border border-white/10 bg-[#050507] text-left"
+						onClick={handleOpen}
+						aria-label={`View specs for ${work.title}`}>
 						<Image
 							src={work.image as string}
 							alt={work.title}
-							width={400}
-							height={256}
-							className={`block h-full w-full rounded-t-md object-cover transition-all duration-300 ease-in-out hover:scale-110 ${
-								loading ? "animate-pulse bg-secondary blur-sm" : ""
-							}`}
+							fill
+							sizes="(max-width: 768px) 100vw, 480px"
+							className={`object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03] ${
+								isCadDiagram ? "brightness-95 contrast-125 hue-rotate-180 invert" : ""
+							} ${loading ? "animate-pulse bg-secondary" : ""}`}
 							onLoadingComplete={(): void => setLoading(false)}
 						/>
-					</div>
-					<div className="flex flex-col items-start space-y-2 px-6 pt-3">
-						<CardTitle>{work.title}</CardTitle>
-						<span className="flex flex-row text-sm text-muted-foreground">
-							<Calendar className="mr-2 h-4 w-4 text-primary" />
-							{moment(work.date).fromNow()}
-						</span>
-					</div>
-				</CardHeader>
-				<CardContent>
-					<CardDescription className="line-clamp-5">{work.description}</CardDescription>
-				</CardContent>
-				<CardFooter className="flex flex-col pb-4">
-					<Separator className="mb-4" />
-					<div className="flex w-full flex-row items-center justify-between">
-						<Badge
-							className="flex w-fit flex-row items-center justify-between space-x-2"
-							variant={
-								work.status.replace(" ", "").toLowerCase() as "completed" | "upcoming" | "inprogress"
-							}>
-							{work.status === "Completed" ? (
-								<GoVerified />
-							) : work.status === "Upcoming" ? (
-								<LuCalendarClock />
-							) : (
-								<LuClock />
-							)}
-							<span>{work.status}</span>
-						</Badge>
-						{work.link && (
-							<Link href={work.link} target="_blank" rel="noreferrer">
-								<RiExternalLinkLine className="h-4 w-4 hover:text-blue-500" />
-							</Link>
-						)}
-					</div>
-				</CardFooter>
-			</Card>
+					</button>
 
-			<WorkDetailModal work={work} isOpen={modalOpen} onClose={(): void => setModalOpen(false)} />
+					<div className="mt-4 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+						<span className={status === "Completed" ? "text-emerald-400" : "text-primary"}>{status}</span>
+						{hasDate && <span>{moment(work.date).format("MMM YYYY")}</span>}
+					</div>
+
+					<h4 className="mt-1.5 text-lg font-semibold text-foreground">{work.title}</h4>
+					<p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+						{work.description}
+					</p>
+				</div>
+
+				<div className="mt-4 flex items-center justify-between pt-2">
+					<button
+						type="button"
+						onClick={handleOpen}
+						className="font-mono text-xs uppercase tracking-wider text-foreground transition-colors hover:text-primary">
+						Read Specs →
+					</button>
+					{safeWorkLink && (
+						<Link
+							href={safeWorkLink}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={`Open external link for ${work.title}`}
+							className="text-muted-foreground transition-colors hover:text-white">
+							<RiExternalLinkLine className="h-4 w-4" />
+						</Link>
+					)}
+				</div>
+			</article>
+
+			{!onOpenModal && (
+				<WorkDetailModal work={work} isOpen={localModalOpen} onClose={(): void => setLocalModalOpen(false)} />
+			)}
 		</>
 	);
 }

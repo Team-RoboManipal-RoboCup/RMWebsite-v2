@@ -1,27 +1,17 @@
-"use client";
+import React from "react";
 
-import { motion } from "framer-motion";
-import { usePathname } from "next/navigation";
-
-import { staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const SectionWrapper = (Component: React.FC, idName: string, className?: string): React.FC =>
-	function HOC(): React.JSX.Element {
-		const pathname = usePathname().replace("/", "");
+	function SectionContainer(): React.JSX.Element {
+		const slug = idName.toLocaleLowerCase();
 		return (
-			<div className={cn("", className)}>
-				<motion.section
-					variants={staggerContainer(1, 0.5)}
-					initial="hidden"
-					whileInView="show"
-					viewport={{ once: true, amount: 0.25 }}
-					className="relative z-0 mx-auto h-full w-full max-w-7xl px-4 py-10 sm:px-16 sm:py-16">
-					<span className="hash-span" id={(pathname ? `${pathname}-${idName}` : idName).toLocaleLowerCase()}>
-						&nbsp;
-					</span>
+			<div className={cn("w-full", className)}>
+				<section
+					id={slug}
+					className="relative z-0 mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-8 sm:px-8 md:py-14 lg:px-12">
 					<Component />
-				</motion.section>
+				</section>
 			</div>
 		);
 	};

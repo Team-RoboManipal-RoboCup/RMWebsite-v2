@@ -1,5 +1,17 @@
-import { redirect } from "next/navigation";
+import React from "react";
 
-export default function TeamPage(): never {
-	redirect("/team/current");
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import TeamDirectory from "@/components/Team/TeamDirectory";
+
+export default function TeamPage(): React.JSX.Element {
+	return (
+		<>
+			<Navbar />
+			<main>
+				<TeamDirectory initialMode="current" />
+			</main>
+			<Footer />
+		</>
+	);
 }

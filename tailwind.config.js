@@ -16,6 +16,9 @@ module.exports = {
 			},
 		},
 		extend: {
+			fontFamily: {
+				mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+			},
 			backgroundImage: {
 				gradient: "var(--gradient)",
 			},

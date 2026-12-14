@@ -1,43 +1,50 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
 import React, { useState } from "react";
 
 import { GalleryItem } from "@/lib/models";
-import { fadeIn } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-export default function GalleryImage({ item }: { item: GalleryItem }): React.JSX.Element {
+interface GalleryImageProps {
+	item: GalleryItem;
+	eager?: boolean;
+	wide?: boolean;
+}
+
+export default function GalleryImage({ item, eager = false, wide = false }: GalleryImageProps): React.JSX.Element {
 	const [loading, setLoading] = useState(true);
 
 	return (
-		<motion.div
-			whileHover={{ scale: 1.05 }}
-			viewport={{ once: true }}
-			initial="hidden"
-			whileInView="show"
-			variants={fadeIn("", "", undefined, 1)}
-			className="group relative flex h-full w-full cursor-pointer overflow-hidden rounded-md shadow-md">
+		<div
+			className={cn(
+				"group relative flex w-full overflow-hidden rounded-sm border border-white/10 bg-[#050507] transition-colors hover:border-white/30",
+				wide ? "h-64 sm:h-80" : "h-64 sm:h-80 lg:h-72"
+			)}>
 			<Image
 				src={item.image as string}
-				alt={item.title}
-				width={400}
-				height={400}
-				className={`block h-full w-full rounded-md object-cover ${
-					loading ? "animate-pulse bg-secondary blur-sm" : ""
-				}`}
+				alt=""
+				fill
+				loading={eager ? "eager" : "lazy"}
+				sizes={
+					wide
+						? "(max-width: 1024px) 100vw, 66vw"
+						: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+				}
+				className={cn(
+					"object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]",
+					loading ? "animate-pulse bg-secondary" : ""
+				)}
 				onLoadingComplete={(): void => setLoading(false)}
 			/>
-			<div className="absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-4 opacity-0 transition-all duration-300 ease-in group-hover:opacity-100">
-				<motion.div
-					initial={{ opacity: 0, y: 20 }}
-					whileHover={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.3, duration: 0.5 }}
-					viewport={{ once: false }}
-					className="flex h-full w-full flex-col items-center justify-center gap-2">
-					<p className="text-sm font-semibold text-white">{item.title}</p>
-				</motion.div>
+			<div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/85 via-black/30 to-transparent p-4 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+				<div className="text-left">
+					<p className="text-sm font-medium text-white">{item.title}</p>
+					{item.description && (
+						<p className="mt-0.5 line-clamp-2 text-xs text-white/75">{item.description}</p>
+					)}
+				</div>
 			</div>
-		</motion.div>
+		</div>
 	);
 }

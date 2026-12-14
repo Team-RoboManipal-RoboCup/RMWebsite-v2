@@ -1,14 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
 import React, { useState } from "react";
-import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 
 import { Lightbox } from "@/components/ui/lightbox";
 import useGallery from "@/lib/hooks/useGallery";
-import { fadeIn, textVariant } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-import SectionWrapper from "../wrappers/SectionWrapper";
 import GalleryImage from "./GalleryImage";
 
 export function GalleryView(): React.JSX.Element {
@@ -29,48 +26,64 @@ export function GalleryView(): React.JSX.Element {
 		setCurrentIndex((prev) => (prev - 1 >= 0 ? prev - 1 : prev));
 	};
 
+	const remainder = gallery.length % 3;
+	const wideIndices = new Set<number>();
+	if (gallery.length > 2) {
+		if (remainder === 2) {
+			wideIndices.add(0);
+		} else if (remainder === 1) {
+			wideIndices.add(0);
+			wideIndices.add(3);
+		}
+	}
+
 	return (
-		<div className="mx-auto mt-32 flex min-h-screen w-full max-w-7xl flex-col items-center justify-center px-4 py-10 sm:px-16">
-			<motion.div
-				className="flex w-full flex-col items-center justify-center"
-				variants={textVariant()}
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}>
-				<p className="text-[14px] uppercase tracking-wider text-foreground/80 sm:text-[18px]">Our Gallery</p>
-				<h2 className="text-[30px] font-black text-foreground/90 xs:text-[40px] sm:text-[50px] md:text-[60px]">
-					Gallery
-				</h2>
-			</motion.div>
-			<motion.div
-				className="flex min-h-screen w-full flex-col items-center justify-center py-10"
-				variants={fadeIn("", "", undefined, 1)}
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}>
+		<div className="mx-auto min-h-screen w-full max-w-7xl px-4 pb-24 pt-28 sm:px-8 lg:px-12">
+			<div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-8 sm:flex-row sm:items-end">
+				<div className="space-y-2">
+					<h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">Gallery</h1>
+					<p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+						Competition arenas, workshop builds, and field testing at MIT Manipal.
+					</p>
+				</div>
 				{gallery.length > 0 && (
-					<ResponsiveMasonry
-						className="flex h-full w-full py-10"
-						columnsCountBreakPoints={{ 350: 1, 480: 2, 720: 3 }}>
-						<Masonry gutter="1.5rem">
-							{gallery.map((item, idx) => (
-								<div
-									key={idx}
-									onClick={(): void => handleImageClick(idx)}
-									role="button"
-									tabIndex={0}
-									onKeyDown={(e): void => {
-										if (e.key === "Enter") {
-											handleImageClick(idx);
-										}
-									}}>
-									<GalleryImage item={item} />
-								</div>
-							))}
-						</Masonry>
-					</ResponsiveMasonry>
+					<span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+						{gallery.length} FRAMES
+					</span>
 				)}
-			</motion.div>
+			</div>
+
+			<div className="mt-10">
+				{gallery.length === 0 ? (
+					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						{Array.from({ length: 6 }).map((_, idx) => (
+							<div
+								key={idx}
+								className="h-72 animate-pulse rounded-sm border border-white/10 bg-card/60"
+							/>
+						))}
+					</div>
+				) : (
+					<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						{gallery.map((item, idx) => {
+							const isWide = wideIndices.has(idx);
+							return (
+								<button
+									key={item._id || idx}
+									type="button"
+									onClick={(): void => handleImageClick(idx)}
+									aria-label={`Open ${item.title} in lightbox`}
+									className={cn(
+										"block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+										isWide && "lg:col-span-2"
+									)}>
+									<GalleryImage item={item} eager={idx < 9} wide={isWide} />
+								</button>
+							);
+						})}
+					</div>
+				)}
+			</div>
 
 			<Lightbox
 				isOpen={lightboxOpen}
@@ -79,9 +92,10 @@ export function GalleryView(): React.JSX.Element {
 				onClose={(): void => setLightboxOpen(false)}
 				onNext={handleNext}
 				onPrev={handlePrev}
+				onSelectIndex={(idx): void => setCurrentIndex(idx)}
 			/>
 		</div>
 	);
 }
 
-export default SectionWrapper(GalleryView, "gallery");
+export default GalleryView;

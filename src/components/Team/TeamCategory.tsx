@@ -1,142 +1,243 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useMemo } from "react";
 
 import { subsystemText } from "@/lib/constants";
 import { TeamMember } from "@/lib/models";
-import { textVariant } from "@/lib/motion";
 
 import TeamCard from "./TeamCard";
 
-const SubSystemSection = ({ subsystem, details }: { subsystem: string; details: TeamMember[] }): React.JSX.Element => {
-	const members = useMemo(() => {
-		const filtered = details.filter((member) => {
-			const role = (member.role || "").toLowerCase();
-			return (
-				Boolean(member.subsystem) &&
-				member.subsystem === subsystem &&
-				(role === "member" || role === "senior member")
-			);
-		});
-		return filtered.sort((a, b) => {
-			const roleA = (a.role || "").toLowerCase();
-			const roleB = (b.role || "").toLowerCase();
-			if (roleA === "senior member" && roleB !== "senior member") return -1;
-			if (roleA !== "senior member" && roleB === "senior member") return 1;
-			return 0;
-		});
-	}, [details, subsystem]);
-	const subKey = (subsystem || "").toLowerCase();
+const SUBSYSTEM_ORDER = ["coding", "electronics", "mechanical", "research", "simulation", "management"];
+const LEAD_ORDER = ["team leader", "tech lead", "team manager", "founder"];
+
+const SubSystemSection = ({
+	subsystem,
+	details,
+	includeSubsystemHeads = false,
+}: {
+	subsystem: string;
+	details: TeamMember[];
+	includeSubsystemHeads?: boolean;
+}): React.JSX.Element | null => {
+	const { subsystemHeads, seniorMembers, regularMembers } = useMemo(() => {
+		const subMembers = details.filter(
+			(member) => Boolean(member.subsystem) && member.subsystem.toLowerCase() === subsystem.toLowerCase()
+		);
+
+		const heads = includeSubsystemHeads
+			? subMembers
+					.filter((m) => {
+						const role = (m.role || "").toLowerCase();
+						return role.includes("head") && !role.includes("team") && !role.includes("tech lead");
+					})
+					.sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+			: [];
+
+		const seniors = subMembers
+			.filter((m) => (m.role || "").toLowerCase() === "senior member")
+			.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+		const regulars = subMembers
+			.filter((m) => (m.role || "").toLowerCase() === "member")
+			.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+		return { subsystemHeads: heads, seniorMembers: seniors, regularMembers: regulars };
+	}, [details, subsystem, includeSubsystemHeads]);
+
+	if (subsystemHeads.length === 0 && seniorMembers.length === 0 && regularMembers.length === 0) return null;
+
+	const subKey = subsystem.toLowerCase();
 	const subText = subsystemText[subKey];
+	const [tagline, description] = subText
+		? subText
+				.split("\n")
+				.map((s) => s.trim())
+				.filter(Boolean)
+		: ["", ""];
+
 	return (
-		<>
-			{members.length === 0 ? null : (
-				<>
-					<motion.div
-						className="flex w-full flex-col items-center justify-center"
-						variants={textVariant()}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}>
-						<h2 className="text-[30px] font-black uppercase text-foreground/90 xs:text-[40px] sm:text-[50px] md:text-[60px]">
-							{subsystem}
-						</h2>
-						{subText && (
-							<>
-								<span className="tracking-pretty hidden text-center font-bold text-foreground/80 sm:flex sm:text-[18px]">
-									"{subText.split("\n")[0]}"
-								</span>
-								<p className="tracking-pretty mt-2 hidden text-balance text-center text-foreground/60 sm:flex sm:text-[18px]">
-									{subText.split("\n")[subText.split("\n").length - 1]}
-								</p>
-							</>
-						)}
-					</motion.div>
-					<div className="my-16 flex flex-wrap items-center justify-center gap-16">
-						{members.map((member) => (
+		<section className="w-full space-y-8 border-t border-white/10 pt-12">
+			<div className="mx-auto max-w-2xl space-y-2 text-center">
+				<h2 className="text-2xl font-semibold uppercase tracking-tight text-foreground sm:text-3xl">
+					{subsystem}
+				</h2>
+				{tagline && <p className="text-sm font-medium text-primary/90">{tagline}</p>}
+				{description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}
+			</div>
+
+			{subsystemHeads.length > 0 && (
+				<div className="space-y-4">
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-8 bg-white/15" />
+						<h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
+							Subsystem Head{subsystemHeads.length > 1 ? "s" : ""}
+						</h3>
+						<span className="h-px w-8 bg-white/15" />
+					</div>
+					<div className="flex flex-wrap justify-center gap-5 sm:gap-6">
+						{subsystemHeads.map((member) => (
+							<TeamCard key={member._id} member={member} featured />
+						))}
+					</div>
+				</div>
+			)}
+
+			{seniorMembers.length > 0 && (
+				<div className="space-y-4">
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-8 bg-white/15" />
+						<h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
+							Senior Members
+						</h3>
+						<span className="h-px w-8 bg-white/15" />
+					</div>
+					<div className="flex flex-wrap justify-center gap-5 sm:gap-6">
+						{seniorMembers.map((member) => (
 							<TeamCard key={member._id} member={member} />
 						))}
 					</div>
-				</>
+				</div>
 			)}
-		</>
+
+			{regularMembers.length > 0 && (
+				<div className="space-y-4">
+					{(seniorMembers.length > 0 || subsystemHeads.length > 0) && (
+						<div className="flex items-center justify-center gap-3 pt-2">
+							<span className="h-px w-8 bg-white/15" />
+							<h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+								Members
+							</h3>
+							<span className="h-px w-8 bg-white/15" />
+						</div>
+					)}
+					<div className="flex flex-wrap justify-center gap-5 sm:gap-6">
+						{regularMembers.map((member) => (
+							<TeamCard key={member._id} member={member} />
+						))}
+					</div>
+				</div>
+			)}
+		</section>
 	);
 };
 
-const HeadDetails = ({ details }: { details: TeamMember[] }): React.JSX.Element => {
+const HeadDetails = ({ details }: { details: TeamMember[] }): React.JSX.Element | null => {
 	const managers = useMemo(
 		() =>
-			details.filter((member) => {
-				const role = (member.role || "").toLowerCase();
-				return role.includes("team") || role.includes("tech lead");
-			}),
+			details
+				.filter((member) => {
+					const role = (member.role || "").toLowerCase();
+					return role.includes("team") || role.includes("tech lead") || role === "founder";
+				})
+				.sort((a, b) => {
+					const ra = LEAD_ORDER.indexOf((a.role || "").toLowerCase());
+					const rb = LEAD_ORDER.indexOf((b.role || "").toLowerCase());
+					if (ra !== rb) {
+						return (ra === -1 ? 99 : ra) - (rb === -1 ? 99 : rb);
+					}
+					return (a.name || "").localeCompare(b.name || "");
+				}),
 		[details]
 	);
 	const heads = useMemo(
 		() =>
-			details.filter((member) => {
-				const role = (member.role || "").toLowerCase();
-				return role.includes("head") || role === "founder";
-			}),
+			details
+				.filter((member) => {
+					const role = (member.role || "").toLowerCase();
+					return role.includes("head") && !role.includes("team") && !role.includes("tech lead");
+				})
+				.sort((a, b) => (a.subsystem || "").localeCompare(b.subsystem || "")),
 		[details]
 	);
 
-	if (managers.length === 0 && heads.length === 0) {
-		return <></>;
-	}
+	if (managers.length === 0 && heads.length === 0) return null;
 
 	return (
-		<>
-			<motion.div
-				className="flex w-full flex-col items-center justify-center"
-				variants={textVariant()}
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}>
-				<h2 className="text-[30px] font-black uppercase text-foreground/90 xs:text-[40px] sm:text-[50px] md:text-[60px]">
-					Team Heads
+		<section className="w-full space-y-10">
+			<div className="mx-auto max-w-2xl space-y-2 text-center">
+				<h2 className="text-2xl font-semibold uppercase tracking-tight text-foreground sm:text-3xl">
+					Team Leadership
 				</h2>
-				<span className="tracking-pretty hidden text-center font-bold text-foreground/80 sm:flex sm:text-[18px]">
-					"At the helm of Robomanipal's robotics team, our dedicated heads lead with unwavering commitment and
-					expertise."
-				</span>
-				<p className="tracking-pretty mt-2 hidden text-balance text-center text-[12px] text-foreground/60 sm:flex sm:text-[18px]">
-					At the forefront of Robomanipal's robotics team stand our dedicated heads, driving our collective
-					efforts forward with unwavering commitment and expertise. With their expertise and commitment, they
-					inspire us to pursue innovation and excellence in every project. Under their guidance, we navigate
-					the intricate challenges of robotics with confidence, charting a course toward success in our field.
+				<p className="text-sm leading-relaxed text-muted-foreground">
+					Team leaders, managers, and subsystem heads guiding design, fabrication, and competition readiness.
 				</p>
-			</motion.div>
-			<div className="my-16 flex flex-wrap items-center justify-center gap-16">
-				{managers.map((member) => (
-					<TeamCard key={member._id} member={member} />
-				))}
 			</div>
-			<div className="mb-16 flex flex-wrap items-center justify-center gap-16">
-				{heads.map((member) => (
-					<TeamCard key={member._id} member={member} />
-				))}
-			</div>
-		</>
+
+			{managers.length > 0 && (
+				<div className="space-y-4">
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-8 bg-white/15" />
+						<h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
+							Team Leads &amp; Management
+						</h3>
+						<span className="h-px w-8 bg-white/15" />
+					</div>
+					<div className="flex flex-wrap justify-center gap-6 sm:gap-8">
+						{managers.map((member) => (
+							<TeamCard key={member._id} member={member} featured />
+						))}
+					</div>
+				</div>
+			)}
+
+			{heads.length > 0 && (
+				<div className="space-y-4">
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-8 bg-white/15" />
+						<h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+							Subsystem Heads
+						</h3>
+						<span className="h-px w-8 bg-white/15" />
+					</div>
+					<div className="flex flex-wrap justify-center gap-5 sm:gap-6">
+						{heads.map((member) => (
+							<TeamCard key={member._id} member={member} />
+						))}
+					</div>
+				</div>
+			)}
+		</section>
 	);
 };
 
-export default function TeamCategory({ details }: { details: TeamMember[] }): React.ReactElement {
+export default function TeamCategory({
+	details,
+	activeFilter = "all",
+}: {
+	details: TeamMember[];
+	activeFilter?: string;
+}): React.ReactElement {
 	const subsystems = useMemo(() => {
-		const subsystems = new Set<string>();
+		const present = new Set<string>();
 		details.forEach((member) => {
-			if (member.subsystem) subsystems.add(member.subsystem);
+			if (member.subsystem) present.add(member.subsystem.toLowerCase());
 		});
-		return Array.from(subsystems);
+		return Array.from(present).sort((a, b) => {
+			const ia = SUBSYSTEM_ORDER.indexOf(a);
+			const ib = SUBSYSTEM_ORDER.indexOf(b);
+			if (ia === -1 && ib === -1) return a.localeCompare(b);
+			if (ia === -1) return 1;
+			if (ib === -1) return -1;
+			return ia - ib;
+		});
 	}, [details]);
 
+	const normalizedFilter = activeFilter.toLowerCase();
+	const isSingleSubsystemView = normalizedFilter !== "all" && normalizedFilter !== "heads";
+
 	return (
-		<>
-			<HeadDetails details={details} />
-			{subsystems.map((subsystem) => (
-				<SubSystemSection key={subsystem} subsystem={subsystem} details={details} />
-			))}
-		</>
+		<div className="w-full space-y-14">
+			{(normalizedFilter === "all" || normalizedFilter === "heads") && <HeadDetails details={details} />}
+			{subsystems
+				.filter((sub) => normalizedFilter === "all" || normalizedFilter === sub)
+				.map((subsystem) => (
+					<SubSystemSection
+						key={subsystem}
+						subsystem={subsystem}
+						details={details}
+						includeSubsystemHeads={isSingleSubsystemView}
+					/>
+				))}
+		</div>
 	);
 }

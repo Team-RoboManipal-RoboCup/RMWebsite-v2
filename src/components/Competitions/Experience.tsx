@@ -1,143 +1,139 @@
 "use client";
 
-import "@/styles/timeline.css";
-import "react-responsive-carousel/lib/styles/carousel.min.css";
-
-import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import React from "react";
-import { BsPlusLg } from "react-icons/bs";
-import { Carousel } from "react-responsive-carousel";
-import { VerticalTimeline, VerticalTimelineElement } from "react-vertical-timeline-component";
+import React, { useState } from "react";
 
 import useExperience from "@/lib/hooks/useExperience";
 import { Experience as ExperienceModel } from "@/lib/models";
-import { textVariant } from "@/lib/motion";
 
-import SectionWrapper from "../wrappers/SectionWrapper";
+const ExperienceRow = ({ experience }: { experience: ExperienceModel }): React.JSX.Element => {
+	const images = Array.isArray(experience.images) ? experience.images.filter(Boolean) : [];
+	const [imageIndex, setImageIndex] = useState(0);
 
-const ExperienceCard = ({ experience }: { experience: ExperienceModel }): React.JSX.Element => {
+	const handlePrev = (): void => {
+		setImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+	};
+
+	const handleNext = (): void => {
+		setImageIndex((prev) => (prev + 1 < images.length ? prev + 1 : 0));
+	};
+
 	return (
-		<VerticalTimelineElement
-			className="vertical-timeline-element--work"
-			contentStyle={{
-				background: "hsl(var(--accent) / 60%)",
-				color: "hsl(var(--accent-forground))",
-			}}
-			contentArrowStyle={{ borderRight: "7px solid  hsl(var(--accent) / 60%)" }}
-			date={experience.date}
-			iconStyle={{ background: experience.iconBg, borderRadius: "50%" }}
-			icon={
-				<div className="flex h-full w-full items-center justify-center p-1.5">
-					<Image
-						width={64}
-						height={64}
-						src={experience.icon as string}
-						alt={experience.competition}
-						className="h-full w-full rounded-full object-contain"
-					/>
-				</div>
-			}>
-			<div>
-				<h3 className="vertical-timeline-element-title text-[24px] font-bold">{experience.title}</h3>
-				<span
-					className="vertical-timeline-element-subtitle text-[13px] tracking-wide text-accent-foreground/60"
-					style={{ margin: 0 }}>
-					{experience.competition}
-				</span>
+		<article className="grid grid-cols-1 gap-6 py-8 lg:grid-cols-12 lg:items-start">
+			<div className="flex items-center gap-3 lg:col-span-2">
+				{experience.icon && (
+					<div
+						className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/15 bg-card"
+						style={experience.iconBg ? { backgroundColor: experience.iconBg } : undefined}>
+						<Image
+							width={28}
+							height={28}
+							src={experience.icon as string}
+							alt={`${experience.title} icon`}
+							className="h-6 w-6 object-contain"
+						/>
+					</div>
+				)}
+				<p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{experience.date}</p>
 			</div>
-			<ul className="my-5 ml-4 list-disc space-y-2">
-				{experience.points.map((point, index) => (
-					<li
-						key={`experience-point-${index}`}
-						className="pl-1 text-[13px] tracking-wider text-accent-foreground/80 sm:text-[14px]">
-						{point}
-					</li>
-				))}
-			</ul>
-			{/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition */}
-			{experience.images && (
-				<div className="hidden h-64 w-full justify-center rounded-md sm:flex xl:h-56">
-					<Carousel
-						showIndicators={false}
-						showStatus={false}
-						infiniteLoop={true}
-						autoPlay={true}
-						interval={5000}
-						emulateTouch={true}>
-						{experience.images.map((image, index) => (
-							<Image
-								key={`experience-image-${index}`}
-								src={image as string}
-								width={50}
-								height={50}
-								className="block h-64 w-full rounded-md object-cover xl:h-56"
-								alt={experience.competition}
-							/>
+
+			<div className={`space-y-3 ${images.length > 0 ? "lg:col-span-6" : "lg:col-span-10"}`}>
+				<div className="space-y-1.5">
+					<h3 className="text-xl font-semibold text-foreground">{experience.title}</h3>
+					{experience.competition && (
+						<p className="text-sm leading-relaxed text-foreground/80">{experience.competition}</p>
+					)}
+				</div>
+				{Array.isArray(experience.points) && experience.points.length > 0 && (
+					<ul className="space-y-2 pt-1 text-sm leading-relaxed text-muted-foreground">
+						{experience.points.map((point, idx) => (
+							<li key={idx} className="flex items-start gap-2.5">
+								<span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary" />
+								<span>{point}</span>
+							</li>
 						))}
-					</Carousel>
+					</ul>
+				)}
+			</div>
+
+			{images.length > 0 && (
+				<div className="relative overflow-hidden rounded-sm border border-white/10 bg-[#050507] lg:col-span-4">
+					<div className="relative h-64 w-full">
+						<Image
+							src={images[imageIndex] as string}
+							alt={`${experience.title} — photo ${imageIndex + 1}`}
+							fill
+							sizes="(max-width: 1024px) 100vw, 400px"
+							className="object-contain p-1.5"
+						/>
+						{images.length > 1 && (
+							<>
+								<button
+									type="button"
+									onClick={handlePrev}
+									aria-label="Previous competition image"
+									className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm border border-white/20 bg-black/75 text-white transition-colors hover:bg-primary">
+									<ChevronLeft className="h-4 w-4" />
+								</button>
+								<button
+									type="button"
+									onClick={handleNext}
+									aria-label="Next competition image"
+									className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm border border-white/20 bg-black/75 text-white transition-colors hover:bg-primary">
+									<ChevronRight className="h-4 w-4" />
+								</button>
+								<div className="absolute bottom-2 right-2 bg-black/80 px-2 py-0.5 font-mono text-[11px] tabular-nums text-white">
+									{imageIndex + 1}/{images.length}
+								</div>
+							</>
+						)}
+					</div>
 				</div>
 			)}
-		</VerticalTimelineElement>
+		</article>
 	);
 };
 
-const Experience = (): React.JSX.Element => {
+export default function Experience(): React.JSX.Element {
 	const experiences = useExperience();
-	const [cards, setCards] = React.useState<number>(4);
-	React.useEffect(() => {
-		const hidden = document.querySelectorAll(".is-hidden");
-		const ob = new IntersectionObserver((entries) => {
-			entries.forEach((entry) => {
-				if (entry.isIntersecting) {
-					entry.target.classList.remove("is-hidden");
-					entry.target.classList.add("bounce-in");
-					ob.unobserve(entry.target);
-				}
-			});
-		});
-		hidden.forEach((item) => {
-			ob.observe(item);
-		});
-	}, [cards, experiences]);
+	const [visibleCount, setVisibleCount] = useState<number>(4);
 
 	return (
-		<>
-			<motion.div
-				variants={textVariant()}
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}
-				className="mt-16 text-center">
-				<p className="text-[14px] uppercase tracking-wider text-foreground/80 sm:text-[18px]">
-					What we've been up to
-				</p>
-				<h2 className="text-[30px] font-black text-foreground/90 xs:text-[40px] sm:text-[50px] md:text-[60px]">
-					Competitions
+		<section className="space-y-6">
+			<div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+				<h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
+					Competition Timeline
 				</h2>
-			</motion.div>
-			{experiences.length > 0 && (
-				<div className="mt-20 flex flex-col">
-					<VerticalTimeline className="h-full w-full">
-						{experiences.slice(0, cards).map((experience, index) => (
-							<ExperienceCard key={`experience-${index}`} experience={experience} />
-						))}
-						{cards < experiences.length && (
-							<VerticalTimelineElement
-								className="vertical-timeline-element--work cursor-pointer"
-								iconStyle={{
-									background: "hsl(var(--secondary))",
-									color: "hsl(var(--secondary-forground))",
-								}}
-								icon={<BsPlusLg className="transition-all duration-300 ease-in-out hover:scale-150" />}
-								iconOnClick={(): void => setCards(Math.min(cards + 4, experiences.length))}
-							/>
-						)}
-					</VerticalTimeline>
+				<p className="text-sm text-muted-foreground">
+					Chronological archive of national and international robotics entries.
+				</p>
+			</div>
+
+			{experiences.length === 0 ? (
+				<div className="space-y-4">
+					{[0, 1, 2].map((idx) => (
+						<div key={idx} className="h-44 animate-pulse rounded-sm border border-white/10 bg-card/60" />
+					))}
+				</div>
+			) : (
+				<div className="divide-y divide-white/10 border-y border-white/10">
+					{experiences.slice(0, visibleCount).map((experience) => (
+						<ExperienceRow key={experience._id} experience={experience} />
+					))}
 				</div>
 			)}
-		</>
-	);
-};
 
-export default SectionWrapper(Experience, "competitions");
+			{visibleCount < experiences.length && (
+				<div className="flex justify-center pt-4">
+					<button
+						type="button"
+						onClick={(): void => setVisibleCount((prev) => Math.min(prev + 4, experiences.length))}
+						className="rounded-sm border border-white/15 bg-transparent px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-foreground transition-colors hover:border-white hover:bg-white/5">
+						Load More ({experiences.length - visibleCount} remaining)
+					</button>
+				</div>
+			)}
+		</section>
+	);
+}

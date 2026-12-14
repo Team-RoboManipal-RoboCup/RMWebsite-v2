@@ -3,51 +3,29 @@
 @tailwind utilities;
 
 @layer base {
-	:root {
-		--gradient: linear-gradient(to right, #fdfbfb, #ebedee);
-		--background: 0 0% 100%;
-		--foreground: 224 71.4% 4.1%;
-		--card: 0 0% 100%;
-		--card-foreground: 224 71.4% 4.1%;
-		--popover: 0 0% 100%;
-		--popover-foreground: 224 71.4% 4.1%;
-		--primary: 262.1 83.3% 57.8%;
-		--primary-foreground: 210 20% 98%;
-		--secondary: 220 14.3% 95.9%;
-		--secondary-foreground: 220.9 39.3% 11%;
-		--muted: 220 14.3% 95.9%;
-		--muted-foreground: 220 8.9% 46.1%;
-		--accent: 220 14.3% 95.9%;
-		--accent-foreground: 220.9 39.3% 11%;
-		--destructive: 0 84.2% 60.2%;
-		--destructive-foreground: 210 20% 98%;
-		--border: 220 13% 91%;
-		--input: 220 13% 91%;
-		--ring: 262.1 83.3% 57.8%;
-		--radius: 0.5rem;
-	}
-
+	:root,
 	.dark {
-		--gradient: linear-gradient(to right, #09203f, #537895);
-		--background: 224 71.4% 4.1%;
-		--foreground: 210 20% 98%;
-		--card: 224 71.4% 4.1%;
-		--card-foreground: 210 20% 98%;
-		--popover: 224 71.4% 4.1%;
-		--popover-foreground: 210 20% 98%;
-		--primary: 263.4 70% 50.4%;
-		--primary-foreground: 210 20% 98%;
-		--secondary: 215 27.9% 16.9%;
-		--secondary-foreground: 210 20% 98%;
-		--muted: 215 27.9% 16.9%;
-		--muted-foreground: 217.9 10.6% 64.9%;
-		--accent: 215 27.9% 16.9%;
-		--accent-foreground: 210 20% 98%;
-		--destructive: 0 62.8% 30.6%;
-		--destructive-foreground: 210 20% 98%;
-		--border: 215 27.9% 16.9%;
-		--input: 215 27.9% 16.9%;
-		--ring: 263.4 70% 50.4%;
+		--gradient: linear-gradient(to bottom, #070709, #0b0c10);
+		--background: 240 10% 3.5%;
+		--foreground: 0 0% 96%;
+		--card: 240 8% 6%;
+		--card-foreground: 0 0% 96%;
+		--popover: 240 8% 6%;
+		--popover-foreground: 0 0% 96%;
+		--primary: 217 91% 58%;
+		--primary-foreground: 0 0% 98%;
+		--secondary: 240 6% 11%;
+		--secondary-foreground: 0 0% 90%;
+		--muted: 240 6% 11%;
+		--muted-foreground: 240 5% 60%;
+		--accent: 240 6% 13%;
+		--accent-foreground: 0 0% 96%;
+		--destructive: 0 68% 44%;
+		--destructive-foreground: 0 0% 98%;
+		--border: 240 6% 15%;
+		--input: 240 6% 16%;
+		--ring: 217 91% 58%;
+		--radius: 0.25rem;
 	}
 }
 
@@ -55,13 +33,16 @@
 	* {
 		@apply border-border;
 	}
+	html {
+		color-scheme: dark;
+	}
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-background text-foreground antialiased selection:bg-primary/25 selection:text-foreground;
 		@apply !min-w-full;
 	}
 	.hash-span {
-		margin-top: -100px;
-		padding-bottom: 100px;
+		margin-top: -96px;
+		padding-bottom: 96px;
 		display: block;
 	}
 }
@@ -87,19 +68,16 @@
 		}
 	}
 
-	.wave {
-		animation-name: wave;
-		animation-duration: 1s;
-		animation-timing-function: linear;
-		animation-iteration-count: infinite;
-	}
-
-	@keyframes wave {
+	@keyframes marquee {
 		0% {
-			box-shadow: 0 0 0px 0px rgba(255, 255, 255, 0.5);
+			transform: translateX(0%);
 		}
 		100% {
-			box-shadow: 0 0 0px 8px rgba(124, 113, 113, 0.275);
+			transform: translateX(-50%);
 		}
+	}
+
+	.animate-marquee {
+		animation: marquee 34s linear infinite;
 	}
 }

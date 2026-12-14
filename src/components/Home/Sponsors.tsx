@@ -1,109 +1,113 @@
 "use client";
 
-import Autoplay from "embla-carousel-autoplay";
-import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import useSponsors from "@/lib/hooks/useSponsors";
-import { slideIn, textVariant } from "@/lib/motion";
 import { getSafeHttpUrl } from "@/lib/security";
 
 import SectionWrapper from "../wrappers/SectionWrapper";
 
+const LOGO_OVERRIDES: Record<string, string | undefined> = {
+	OnlyScrews: "/sponsors/OnlyScrews.png",
+	"Fracktal Works": "/sponsors/FracktalWorks.png",
+	Altium: "/sponsors/Altium.png",
+	Ansys: "/sponsors/Ansys.png",
+};
+
+const TRACKING_PARAMS = new Set([
+	"utm_source",
+	"utm_medium",
+	"utm_campaign",
+	"utm_term",
+	"utm_content",
+	"gad_source",
+	"gclid",
+	"gbraid",
+	"wbraid",
+	"fbclid",
+	"adgroupid",
+	"campaignid",
+]);
+
+function cleanSponsorUrl(rawUrl: string | undefined | null): string | null {
+	const safe = getSafeHttpUrl(rawUrl);
+	if (!safe) return null;
+	try {
+		const parsed = new URL(safe);
+		for (const key of Array.from(parsed.searchParams.keys())) {
+			if (TRACKING_PARAMS.has(key.toLowerCase()) || key.toLowerCase().startsWith("utm_")) {
+				parsed.searchParams.delete(key);
+			}
+		}
+		return parsed.toString();
+	} catch {
+		return safe;
+	}
+}
+
 export function Sponsors(): React.JSX.Element {
 	const sponsors = useSponsors();
-	const player = useRef(Autoplay({ delay: 2000, stopOnInteraction: true }));
-	const { resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
 
-	const LIGHT_OVERRIDES: Record<string, string> = {
-		OnlyScrews: "/sponsors/OnlyScrews.png",
-		"Fracktal Works": "/sponsors/FracktalWorks.png",
-		Altium: "/sponsors/Altium.png",
-		Ansys: "/sponsors/Ansys.png",
-	};
 	return (
-		<>
-			<motion.div
-				className="flex w-full flex-col items-center justify-center"
-				variants={textVariant()}
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}>
-				<p className="text-[14px] uppercase tracking-wider text-foreground/80 sm:text-[18px]">Our Partners</p>
-				<h2 className="text-[30px] font-black text-foreground/90 xs:text-[40px] sm:text-[50px] md:text-[60px]">
-					Notable Sponsors
-				</h2>
-			</motion.div>
-			<motion.div
-				initial="hidden"
-				whileInView="show"
-				viewport={{ once: true }}
-				dragTransition={{ bounceStiffness: 600, bounceDamping: 10 }}
-				variants={slideIn("left", "spring", 0.1, 1)}>
-				<Carousel
-					plugins={[player.current]}
-					onMouseEnter={player.current.stop}
-					onMouseLeave={(): void => player.current.play()}
-					opts={{
-						loop: true,
-						align: "start",
-					}}
-					className="w-full">
-					<CarouselContent>
-						{sponsors.map((sponsor, index) => {
-							const safeSponsorUrl = getSafeHttpUrl(sponsor.url);
-							const sponsorImage = (
-								<Image
-									src={
-										mounted && resolvedTheme === "light" && LIGHT_OVERRIDES[sponsor.name]
-											? LIGHT_OVERRIDES[sponsor.name]
-											: (sponsor.image as string)
-									}
-									alt={sponsor.name}
-									width={40}
-									height={40}
-									priority={mounted && resolvedTheme === "light" && !!LIGHT_OVERRIDES[sponsor.name]}
-									className={
-										mounted && resolvedTheme === "light" && LIGHT_OVERRIDES[sponsor.name]
-											? "h-full w-full object-contain mix-blend-multiply contrast-125 transition-none"
-											: "h-full w-full object-contain contrast-125 drop-shadow-md transition-none dark:mix-blend-normal dark:contrast-100"
-									}
-								/>
-							);
-							return (
-								<CarouselItem key={sponsor._id || index} className="md:basis-1/2 lg:basis-1/3">
-									<div className="p-1">
-										<Card className="border-none">
-											<CardContent className="flex h-72 cursor-pointer items-center justify-center p-6">
-												{safeSponsorUrl ? (
-													<Link
-														href={safeSponsorUrl}
-														target="_blank"
-														rel="noopener noreferrer">
-														{sponsorImage}
-													</Link>
-												) : (
-													sponsorImage
-												)}
-											</CardContent>
-										</Card>
-									</div>
-								</CarouselItem>
-							);
-						})}
-					</CarouselContent>
-					<CarouselPrevious />
-					<CarouselNext />
-				</Carousel>
-			</motion.div>
-		</>
+		<div className="space-y-6 border-t border-white/10 pt-8 sm:space-y-8 sm:pt-10">
+			<div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+				<h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Sponsors</h2>
+				<p className="max-w-md text-sm text-muted-foreground">
+					Industry partners backing our machining, PCB manufacturing, simulation, and competition travel.
+				</p>
+			</div>
+
+			{sponsors.length === 0 ? (
+				<div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+					{Array.from({ length: 6 }).map((_, idx) => (
+						<div
+							key={idx}
+							className="h-24 w-36 animate-pulse rounded-sm border border-white/10 bg-card/60 sm:h-28 sm:w-52"
+						/>
+					))}
+				</div>
+			) : (
+				<div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+					{sponsors.map((sponsor, index) => {
+						const safeSponsorUrl = cleanSponsorUrl(sponsor.url);
+						const logoSrc = LOGO_OVERRIDES[sponsor.name] ?? (sponsor.image as string);
+
+						const cardInner = (
+							<div className="group flex w-[154px] flex-col gap-2 border border-white/10 bg-[#0b0b0e] p-2 transition-colors hover:border-white/30 sm:w-[210px] sm:p-2.5">
+								<div className="flex h-20 w-full items-center justify-center rounded-sm bg-zinc-200/95 px-3 py-2.5 transition-colors group-hover:bg-white sm:h-24 sm:px-4 sm:py-3">
+									<Image
+										src={logoSrc}
+										alt={sponsor.name}
+										width={180}
+										height={80}
+										loading="eager"
+										className="max-h-12 w-auto object-contain sm:max-h-14"
+									/>
+								</div>
+								<p className="truncate text-center font-mono text-[10px] uppercase tracking-wider text-muted-foreground group-hover:text-foreground">
+									{sponsor.name}
+								</p>
+							</div>
+						);
+
+						return safeSponsorUrl ? (
+							<Link
+								key={sponsor._id || index}
+								href={safeSponsorUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label={`Visit ${sponsor.name}`}>
+								{cardInner}
+							</Link>
+						) : (
+							<div key={sponsor._id || index}>{cardInner}</div>
+						);
+					})}
+				</div>
+			)}
+		</div>
 	);
 }
 

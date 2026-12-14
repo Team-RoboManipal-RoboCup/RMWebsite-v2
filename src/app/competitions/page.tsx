@@ -1,16 +1,16 @@
 import React from "react";
 
-import Experience from "@/components/Competitions/Experience";
+import CompetitionsHub from "@/components/Competitions/CompetitionsHub";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 
-export default function Gallery(): React.JSX.Element {
+export default function CompetitionsPage(): React.JSX.Element {
 	return (
 		<>
 			<Navbar />
-			<div className="flex min-h-screen items-center justify-center">
-				<Experience />
-			</div>
+			<main>
+				<CompetitionsHub />
+			</main>
 			<Footer />
 		</>
 	);

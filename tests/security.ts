@@ -16,7 +16,10 @@ describe("security helpers", (): void => {
 	});
 
 	it("accepts valid http/https URLs and auto-prepends https:// when omitted", (): void => {
-		assert.strictEqual(getSafeHttpUrl("https://linkedin.com/in/robomanipal"), "https://linkedin.com/in/robomanipal");
+		assert.strictEqual(
+			getSafeHttpUrl("https://linkedin.com/in/robomanipal"),
+			"https://linkedin.com/in/robomanipal"
+		);
 		assert.strictEqual(getSafeHttpUrl("http://example.com/project"), "http://example.com/project");
 		assert.strictEqual(getSafeHttpUrl("linkedin.com/in/robomanipal"), "https://linkedin.com/in/robomanipal");
 		assert.strictEqual(getSafeHttpUrl("www.github.com/teamrobomanipal"), "https://www.github.com/teamrobomanipal");

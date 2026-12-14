@@ -8,9 +8,9 @@ export default function Gallery(): React.JSX.Element {
 	return (
 		<>
 			<Navbar />
-			<div className="flex min-h-screen w-full items-center justify-center">
+			<main>
 				<GalleryView />
-			</div>
+			</main>
 			<Footer />
 		</>
 	);

@@ -1,153 +1,114 @@
-"use client";
-
-import { motion } from "framer-motion";
 import Image from "next/image";
 import React from "react";
 
-import { fadeIn, textVariant } from "@/lib/motion";
-
 import SectionWrapper from "../wrappers/SectionWrapper";
+
+const TEAM_SPECS = [
+	{ label: "Founded", value: "2010 · MIT Manipal" },
+	{ label: "Active Roster", value: "40+ Engineers" },
+	{ label: "Subsystems", value: "6 Technical Verticals" },
+	{ label: "Primary Arenas", value: "RoboCup@Work · ROBOCON · Technoxian" },
+];
+
+const PRINCIPLES = [
+	{
+		index: "01",
+		title: "First-Principles Hardware",
+		detail: "Custom PCBs, actuators, gearboxes, and structural chassis fabricated and tested in-house.",
+	},
+	{
+		index: "02",
+		title: "Unified Autonomy Stack",
+		detail: "Mechanical, electronics, simulation, and software engineered to operate as one system.",
+	},
+	{
+		index: "03",
+		title: "Competition Validation",
+		detail: "Every subsystem is built to survive real arena loads, tight cycle times, and field debugging.",
+	},
+];
 
 export function About(): React.JSX.Element {
 	return (
-		<section className="w-full py-12 lg:py-24 xl:py-1">
-			<div className="container grid gap-12 px-4 md:px-6 lg:grid-cols-2 xl:gap-24">
-				<div className="space-y-8 lg:space-y-10">
-					<motion.div className="space-y-4" variants={fadeIn("right", "spring", 0.1, 1)}>
-						<motion.h2
-							className="text-4xl font-bold tracking-tighter sm:text-5xl"
-							variants={textVariant()}
-							initial="hidden"
-							whileInView="show"
-							viewport={{ once: true }}>
-							About Us
-						</motion.h2>
-						<motion.p
-							variants={textVariant()}
-							initial="hidden"
-							whileInView="show"
-							viewport={{ once: true }}
-							className="max-w-[700px] text-justify tracking-tight text-gray-600 dark:text-gray-400 md:text-lg/relaxed lg:text-base/relaxed xl:text-lg/relaxed">
-							Team RoboManipal is the official Robotics team of MAHE, Manipal established in 2010. We are
-							a multidisciplinary team of 40+ undergraduate robotics enthusiasts who endeavour to achieve
-							innovation through robotic technologies and spread knowledge about its diverse applications.
-							The legacy of 15 years to have won laurels at many levels is a testament to our enthusiasm.
-							We participate in prestigious competitions such as RoboCup - the world's largest robotics
-							competition - Technoxian, and ABU ROBOCON - Asia's biggest robotics competition. We also
-							conduct robotics research across diverse domains, developing innovative projects and
-							publishing papers.
-						</motion.p>
-					</motion.div>
+		<div className="space-y-14">
+			<div className="grid gap-12 border-t border-white/10 pt-10 lg:grid-cols-12 lg:items-start">
+				<div className="space-y-5 lg:col-span-7">
+					<h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+						Multidisciplinary robotics, built from scratch.
+					</h2>
+					<p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+						Team RoboManipal is the official student robotics team of MAHE, Manipal, established in 2010.
+						Over 40 undergraduate engineers work across mechanical design, embedded electronics, autonomy
+						software, and robotics research to take robots from initial CAD to international competition
+						arenas.
+					</p>
+					<p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+						Across more than 16 years of competition, our teams have engineered custom mobile manipulators
+						and competition platforms for RoboCup@Work, ABU ROBOCON, and Technoxian while developing custom
+						BLDC actuators, motor drivers, and perception pipelines.
+					</p>
 				</div>
-				<div className="space-y-8 lg:order-last lg:col-start-2 lg:space-y-10">
-					<motion.div className="space-y-4" variants={fadeIn("left", "spring", 0.1, 1)}>
-						<motion.h2
-							className="text-4xl font-bold tracking-tighter sm:text-5xl"
-							variants={textVariant()}
-							initial="hidden"
-							whileInView="show"
-							viewport={{ once: true }}>
-							Our Mission
-						</motion.h2>
-						<motion.p
-							variants={textVariant()}
-							initial="hidden"
-							whileInView="show"
-							viewport={{ once: true }}
-							className="max-w-[700px] text-justify tracking-tight text-gray-600 dark:text-gray-400 md:text-lg/relaxed lg:text-base/relaxed xl:text-lg/relaxed">
-							We strive to formulate effective solutions to complex problems with the help of Robotics and
-							its applications and compete in the toughest Robotics competitions in the world. Our
-							innovation starts with a DREAM to elucidate problems as we BUILD solutions to ACHIEVE the
-							limitless.
-						</motion.p>
-					</motion.div>
 
-					<motion.div className="space-y-4" variants={fadeIn("left", "spring", 0.1, 1)}>
-						<motion.h2
-							className="text-4xl font-bold tracking-tighter sm:text-5xl"
-							variants={textVariant()}
-							initial="hidden"
-							whileInView="show"
-							viewport={{ once: true }}>
-							Core Values
-						</motion.h2>
-						<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-							{["Innovation & Creativity", "Collaboration & Teamwork", "Excellence & Perseverance"].map(
-								(value, index) => (
-									<motion.div
-										key={index}
-										className="flex items-center gap-2"
-										initial="hidden"
-										whileInView="show"
-										viewport={{ once: true }}
-										variants={fadeIn("left", "spring", index * 0.3, 1)}>
-										<CheckCircleIcon className="h-6 w-6 text-green-500" />
-										<p className="text-lg font-semibold tracking-wide">{value}</p>
-									</motion.div>
-								)
-							)}
-						</div>
-					</motion.div>
+				<div className="space-y-6 lg:col-span-5">
+					<dl className="divide-y divide-white/10 border-y border-white/10">
+						{TEAM_SPECS.map((item) => (
+							<div key={item.label} className="flex items-baseline justify-between gap-4 py-3 text-sm">
+								<dt className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+									{item.label}
+								</dt>
+								<dd className="text-right font-medium text-foreground">{item.value}</dd>
+							</div>
+						))}
+					</dl>
+					<p className="text-sm leading-relaxed text-muted-foreground">
+						<span className="font-medium text-foreground">Mission — </span>
+						Formulate practical engineering solutions to complex robotics problems and validate them in the
+						toughest competitions worldwide.
+					</p>
 				</div>
 			</div>
-			<section className="container mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
-				<motion.div
-					className="relative overflow-hidden rounded-lg"
-					variants={fadeIn("right", "spring", 0.1, 1)}
-					initial="hidden"
-					whileInView="show"
-					viewport={{ once: true }}>
-					<Image
-						alt="Mission Image"
-						className="h-48 w-full object-cover md:h-72"
-						height={400}
-						src="/about_1.jpg"
-						style={{
-							aspectRatio: "600/400",
-							objectFit: "cover",
-						}}
-						width={600}
-					/>
-				</motion.div>
-				<motion.div
-					className="relative overflow-hidden rounded-lg"
-					variants={fadeIn("left", "spring", 0.1, 1)}
-					initial="hidden"
-					whileInView="show"
-					viewport={{ once: true }}>
-					<Image
-						alt="Values Image"
-						className="h-48 w-full object-cover md:h-72"
-						height={400}
-						src="/about_2.jpg"
-						style={{
-							aspectRatio: "600/400",
-							objectFit: "cover",
-						}}
-						width={600}
-					/>
-				</motion.div>
-			</section>
-		</section>
-	);
-}
 
-function CheckCircleIcon(props: React.SVGProps<SVGSVGElement>): React.ReactElement {
-	return (
-		<svg
-			{...props}
-			xmlns="http://www.w3.org/2000/svg"
-			width="24"
-			height="24"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round">
-			<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-			<polyline points="22 4 12 14.01 9 11.01" />
-		</svg>
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+				<figure className="space-y-2">
+					<div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-white/10 bg-[#050507]">
+						<Image
+							alt="Team RoboManipal at Technoxian World Cup podium"
+							className="h-full w-full object-cover object-top"
+							height={450}
+							src="/about_1.jpg"
+							width={600}
+						/>
+					</div>
+					<figcaption className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+						Fig 01 — Technoxian World Cup podium squad
+					</figcaption>
+				</figure>
+				<figure className="space-y-2">
+					<div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-white/10 bg-[#050507]">
+						<Image
+							alt="KARMA 6-DOF mobile manipulator prototype in workshop"
+							className="h-full w-full object-contain p-2"
+							height={450}
+							src="/karma2_edited.jpg"
+							width={600}
+						/>
+					</div>
+					<figcaption className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+						Fig 02 — KARMA 6-DOF workshop prototype
+					</figcaption>
+				</figure>
+			</div>
+
+			<div className="grid gap-8 md:grid-cols-3">
+				{PRINCIPLES.map((item) => (
+					<div key={item.index} className="space-y-2 border-t border-white/10 pt-5">
+						<span className="font-mono text-xs text-primary">{item.index}</span>
+						<h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+						<p className="text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
+					</div>
+				))}
+			</div>
+		</div>
 	);
 }
 
