@@ -6,12 +6,12 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 
 import { AntaFont } from "@/lib/font";
-import useHeroMedia from "@/lib/hooks/useHeroMedia";
 import { cn } from "@/lib/utils";
 
 interface HeroProps {
 	videoSrc?: string;
 	posterSrc?: string;
+	reelLabel?: string;
 }
 
 interface HeroReelSlide {
@@ -39,19 +39,21 @@ const HERO_SLIDES: HeroReelSlide[] = [
 	},
 ];
 
-export default function Hero({ videoSrc, posterSrc }: HeroProps): React.JSX.Element {
+export default function Hero({
+	videoSrc,
+	posterSrc,
+	reelLabel = "KARMA V2 // 6-DOF REEL",
+}: HeroProps): React.JSX.Element {
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
 	const [videoReady, setVideoReady] = useState(false);
 	const [isPaused, setIsPaused] = useState(false);
 	const videoRef = useRef<HTMLVideoElement | null>(null);
-	const sanityMedia = useHeroMedia();
 
-	// Keep studio stage dark until Sanity resolves so we avoid double downloads or flashing fallback photos
-	const activeVideoSrc = sanityMedia.loaded ? sanityMedia.videoUrl ?? videoSrc : undefined;
-	const activePosterSrc = sanityMedia.posterUrl ?? posterSrc;
-	const activeReelLabel = sanityMedia.reelLabel ?? "KARMA // 6-DOF REEL";
-	const showVideoStage = !sanityMedia.loaded || Boolean(activeVideoSrc ?? activePosterSrc);
+	const activeVideoSrc = videoSrc;
+	const activePosterSrc = posterSrc;
+	const activeReelLabel = reelLabel;
+	const showVideoStage = Boolean(activeVideoSrc ?? activePosterSrc);
 
 	useEffect(() => {
 		if (!activeVideoSrc) return;
@@ -114,25 +116,25 @@ export default function Hero({ videoSrc, posterSrc }: HeroProps): React.JSX.Elem
 			onMouseMove={handleMouseMove}
 			onMouseLeave={(): void => setCursorPos(null)}
 			className="relative flex min-h-screen w-full items-end overflow-hidden bg-[#050507]">
-			{/* Background media slot: prefers Sanity heroMedia, falls back to local video/poster or workshop reels */}
+			{/* Background media slot: renders static edge-cached video/poster immediately when supplied */}
 			<div className="absolute inset-0 z-0">
 				{showVideoStage ? (
 					<div className="relative h-full w-full overflow-hidden">
 						{activePosterSrc && (
 							<Image
 								src={activePosterSrc}
-								alt="KARMA 6-DOF autonomous mobile manipulator in studio"
+								alt="KARMA V2 6-DOF autonomous mobile manipulator in studio"
 								fill
 								priority
 								sizes="100vw"
-								className="object-cover object-center brightness-[0.82] contrast-[1.06]"
+								className="object-cover object-center brightness-[0.88] contrast-[1.04]"
 							/>
 						)}
 						{activeVideoSrc && (
 							<video
 								ref={videoRef}
 								className={cn(
-									"relative h-full w-full object-cover object-center brightness-[0.84] contrast-[1.08] saturate-[0.95] transition-opacity duration-700 ease-out",
+									"relative h-full w-full object-cover object-center brightness-[0.90] contrast-[1.06] saturate-[0.98] transition-opacity duration-700 ease-out",
 									videoReady ? "opacity-100" : "opacity-0"
 								)}
 								src={activeVideoSrc}
@@ -187,47 +189,34 @@ export default function Hero({ videoSrc, posterSrc }: HeroProps): React.JSX.Elem
 					}}
 				/>
 
-				{/* Masked atmospheric depth-blur behind lower-third & left copy zone — keeps robot focal area sharp */}
+				{/* Masked atmospheric depth-blur behind lower-third & left copy zone — keeps robot focal area crisp */}
 				<div
-					className="pointer-events-none absolute inset-0 backdrop-blur-[8px]"
+					className="pointer-events-none absolute inset-0 backdrop-blur-[7px]"
 					style={{
 						WebkitMaskImage:
-							"linear-gradient(to top, black 0%, rgba(0,0,0,0.85) 22%, rgba(0,0,0,0.28) 44%, transparent 66%)",
+							"linear-gradient(to top, black 0%, rgba(0,0,0,0.82) 20%, rgba(0,0,0,0.25) 42%, transparent 64%)",
 						maskImage:
-							"linear-gradient(to top, black 0%, rgba(0,0,0,0.85) 22%, rgba(0,0,0,0.28) 44%, transparent 66%)",
+							"linear-gradient(to top, black 0%, rgba(0,0,0,0.82) 20%, rgba(0,0,0,0.25) 42%, transparent 64%)",
 					}}
 				/>
 				<div
 					className="pointer-events-none absolute inset-0 hidden backdrop-blur-[6px] md:block"
 					style={{
 						WebkitMaskImage:
-							"linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 30%, transparent 56%)",
+							"linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.42) 28%, transparent 52%)",
 						maskImage:
-							"linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 30%, transparent 56%)",
+							"linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.42) 28%, transparent 52%)",
 					}}
 				/>
 
-				{/* Softened lower-right corner lens falloff */}
-				<div
-					className="pointer-events-none absolute bottom-0 right-0 h-56 w-80 backdrop-blur-[10px]"
-					style={{
-						background:
-							"radial-gradient(ellipse 300px 200px at 100% 100%, rgba(8,8,10,0.92) 0%, rgba(8,8,10,0.45) 55%, transparent 100%)",
-						WebkitMaskImage:
-							"radial-gradient(ellipse 300px 200px at 100% 100%, black 0%, rgba(0,0,0,0.5) 58%, transparent 100%)",
-						maskImage:
-							"radial-gradient(ellipse 300px 200px at 100% 100%, black 0%, rgba(0,0,0,0.5) 58%, transparent 100%)",
-					}}
-				/>
-
-				{/* Directional obsidian scrims & subtle studio vignette */}
-				<div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-background" />
-				<div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
+				{/* Directional obsidian scrims & subtle optical vignette */}
+				<div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-background" />
+				<div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/85 via-background/25 to-transparent" />
 				<div
 					className="pointer-events-none absolute inset-0"
 					style={{
 						background:
-							"radial-gradient(ellipse 85% 75% at 55% 45%, transparent 45%, rgba(5,5,7,0.72) 100%)",
+							"radial-gradient(ellipse 88% 78% at 54% 46%, transparent 48%, rgba(5,5,7,0.68) 100%)",
 					}}
 				/>
 			</div>

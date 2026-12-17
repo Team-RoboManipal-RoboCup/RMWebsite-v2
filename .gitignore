@@ -135,3 +135,14 @@ dist
 coverage/
 
 PokeDex.code-workspace
+
+# Local CAD, Blender & reference images
+*.f3z
+*.f3d
+*.fbx
+*.blend
+*.blend1
+*.blend2
+bot images reference/
+New folder/
+karma_v3_claude_handoff.zip
