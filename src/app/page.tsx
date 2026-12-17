@@ -16,7 +16,7 @@ export default function Home(): React.JSX.Element {
 		<>
 			<Navbar />
 			<main>
-				<Hero videoSrc="/videos/hero.mp4" posterSrc="/videos/hero-poster.jpg" />
+				<Hero videoSrc="/videos/hero.mp4?v=3" posterSrc="/videos/hero-poster.jpg?v=3" />
 				<HardwareTicker />
 				<About />
 				<SubsystemExplorer />

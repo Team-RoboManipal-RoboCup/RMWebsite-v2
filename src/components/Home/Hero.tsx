@@ -46,7 +46,7 @@ export default function Hero({
 }: HeroProps): React.JSX.Element {
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
-	const [videoReady, setVideoReady] = useState(false);
+	const [videoError, setVideoError] = useState(false);
 	const [isPaused, setIsPaused] = useState(false);
 	const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -57,17 +57,12 @@ export default function Hero({
 
 	useEffect(() => {
 		if (!activeVideoSrc) return;
+		setVideoError(false);
 
 		const prefersReduced =
 			typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const video = videoRef.current;
 		if (!video) return;
-
-		if (video.readyState >= 2) {
-			setVideoReady(true);
-		} else {
-			setVideoReady(false);
-		}
 
 		if (prefersReduced) {
 			video.pause();
@@ -130,13 +125,10 @@ export default function Hero({
 								className="object-cover object-center brightness-[0.88] contrast-[1.04]"
 							/>
 						)}
-						{activeVideoSrc && (
+						{activeVideoSrc && !videoError && (
 							<video
 								ref={videoRef}
-								className={cn(
-									"relative h-full w-full object-cover object-center brightness-[0.90] contrast-[1.06] saturate-[0.98] transition-opacity duration-700 ease-out",
-									videoReady ? "opacity-100" : "opacity-0"
-								)}
+								className="relative h-full w-full object-cover object-center brightness-[0.90] contrast-[1.06] saturate-[0.98]"
 								src={activeVideoSrc}
 								poster={activePosterSrc}
 								preload="auto"
@@ -144,8 +136,7 @@ export default function Hero({
 								muted
 								loop
 								playsInline
-								onLoadedData={(): void => setVideoReady(true)}
-								onCanPlay={(): void => setVideoReady(true)}
+								onError={(): void => setVideoError(true)}
 							/>
 						)}
 					</div>

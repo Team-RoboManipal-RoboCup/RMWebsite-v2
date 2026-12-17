@@ -1,4 +1,9 @@
 dist/
+.next/
+out/
+coverage/
+.nyc_output/
+logs/
 node_modules/
 types/
 .gitignore
