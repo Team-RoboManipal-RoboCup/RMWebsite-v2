@@ -1,0 +1,756 @@
+/*
+ * /research: a two-column paper typeset like LaTeX, on the site's own background.
+ * Scoped to this page. Colours follow the site's existing `dark` class on <html>; the light values
+ * apply only if that class is absent. Themes change colours only: type, spacing and widths are
+ * identical, so lines wrap the same way in both.
+ */
+
+.surface {
+	/* light */
+	--rp-ink: #16171a;
+	--rp-muted: #5a5d64;
+	--rp-link: #1d4ed8;
+	--rp-link-hover: #1e3a8a;
+	--rp-flash: rgba(29, 78, 216, 0.12);
+	--rp-rule: rgba(0, 0, 0, 0.16);
+	--rp-toggle: #3a3d44;
+	color-scheme: light;
+	background-color: #ffffff;
+	color: var(--rp-ink);
+}
+
+/* dark: the site's own tokens (globals.css), so the page sits on the same near-black as every other page */
+:global(.dark) .surface {
+	--rp-ink: hsl(var(--foreground));
+	--rp-muted: hsl(var(--muted-foreground));
+	--rp-link: hsl(var(--primary));
+	--rp-link-hover: hsl(217 91% 72%);
+	--rp-flash: hsl(var(--primary) / 0.16);
+	--rp-rule: rgba(255, 255, 255, 0.18);
+	--rp-toggle: hsl(var(--foreground) / 0.85);
+	color-scheme: dark;
+	background-color: hsl(var(--background));
+}
+
+.paper {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: calc(1080px + 2 * 2rem);
+	margin: 0 auto;
+	padding: 5.75rem 2rem 6rem;
+
+	/* --font-paper carries CMU Serif plus its fallbacks (see src/lib/paperFont.ts). */
+	font-family: var(--font-paper), serif;
+	font-size: 1.25rem;
+	font-weight: 400;
+	line-height: 1.45;
+	font-kerning: normal;
+	font-variant-ligatures: common-ligatures;
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* No italics or obliques anywhere on this page, including browser defaults for em, i, cite, address, dfn and var. */
+.paper,
+.paper * {
+	font-style: normal !important;
+}
+
+.paper h1,
+.paper h2,
+.paper h3 {
+	margin: 0;
+	color: var(--rp-ink);
+	font-weight: 700;
+	letter-spacing: 0;
+}
+
+.paper p {
+	margin: 0;
+}
+
+.paper strong {
+	font-weight: 700;
+}
+
+/* ---------- title and affiliation ---------- */
+
+.titleBlock {
+	margin-bottom: 2.4rem;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.title {
+	font-size: 2.35em;
+	line-height: 1.1;
+}
+
+/* the short blue rule under "Research" from the approved mockup */
+.title::after {
+	content: "";
+	display: block;
+	width: 2.1em;
+	height: 2px;
+	margin: 0.32em auto 0;
+	background-color: var(--rp-link);
+}
+
+.team {
+	margin-top: 0.55rem !important;
+	font-size: 1.42em;
+	line-height: 1.25;
+}
+
+.affiliation {
+	margin-top: 0.25rem !important;
+	font-size: 1.05em;
+	line-height: 1.35;
+}
+
+.counts {
+	margin-top: 0.55rem !important;
+	font-size: 1.05em;
+	line-height: 1.35;
+}
+
+/* ---------- explicit two-column grid: left = abstract, papers; right = patents, references ---------- */
+
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	column-gap: 4.5rem;
+	align-items: start;
+}
+
+.column {
+	min-width: 0;
+}
+
+.section + .section {
+	margin-top: 2.6rem;
+}
+
+.sectionHeading {
+	margin-bottom: 0.9rem !important;
+	font-size: 1.55em;
+	line-height: 1.2;
+	text-align: center;
+}
+
+.body {
+	text-align: justify;
+	text-indent: 1.1em;
+	hyphens: auto;
+	-webkit-hyphens: auto;
+	/*
+	 * Default hyphenation limits on purpose: measured at 1440px they keep justified word gaps lowest
+	 * (stricter hyphenate-limit-chars or text-wrap: pretty left gaps of almost a full em).
+	 */
+	overflow-wrap: break-word;
+}
+
+/* ---------- expandable paper and patent entries (see ExpandableEntry.tsx) ---------- */
+
+.entry {
+	padding: 0.8rem 0;
+}
+
+/* a hairline between entries, never around them */
+.entry + .entry {
+	border-top: 1px solid var(--rp-rule);
+}
+
+/* title (wraps), optional year, and a fixed column for the toggle so long titles never run under it */
+.entryHead {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	grid-template-areas: "title year toggle";
+	column-gap: 1rem;
+	align-items: start;
+}
+
+.entryTitle {
+	grid-area: title;
+	min-width: 0;
+	font-size: 1.16em;
+	line-height: 1.3;
+	text-align: left;
+	overflow-wrap: break-word;
+}
+
+.year {
+	grid-area: year;
+	font-size: 0.95em;
+	/* same line box as one title line (1.16em x 1.3 / 0.95), so the year sits on the title's first line */
+	line-height: 1.587;
+	color: var(--rp-muted);
+	white-space: nowrap;
+	font-variant-numeric: lining-nums;
+}
+
+/* the toggle: a bare + / - icon, no background or border; centred on the title's first line */
+.toggle {
+	grid-area: toggle;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	/* the margin box is exactly one title line tall, so the larger hit area adds no height to the row */
+	margin: calc((1.508em - 36px) / 2) -8px calc((1.508em - 36px) / 2) 0;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	font: inherit;
+	color: var(--rp-toggle);
+	cursor: pointer;
+	transition: color 150ms ease-out;
+}
+
+.toggle:hover,
+.toggle[aria-expanded="true"] {
+	color: var(--rp-link);
+}
+
+.toggle:focus {
+	outline: none;
+}
+
+.toggle:focus-visible {
+	color: var(--rp-link);
+	outline: 2px solid var(--rp-link);
+	outline-offset: -2px;
+}
+
+.toggleIcon {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+/* + becomes - by folding the vertical stroke away; both states take the same space */
+.toggleVertical {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: transform 220ms ease-out;
+}
+
+.entry[data-open="true"] .toggleVertical {
+	transform: scaleY(0);
+}
+
+/*
+ * The description animates its real content height (grid rows 0fr to 1fr), so no max-height can clip it.
+ * Collapsed it takes no space and is visibility: hidden, which also removes it from the tab order and the
+ * accessibility tree; visibility switches only after the collapse has finished.
+ */
+.reveal {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	visibility: hidden;
+	transition: grid-template-rows 220ms ease-out, opacity 220ms ease-out, visibility 0s linear 220ms;
+}
+
+.entry[data-open="true"] .reveal {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	visibility: visible;
+	transition: grid-template-rows 220ms ease-out, opacity 220ms ease-out, visibility 0s;
+}
+
+.revealInner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.revealInner > .body {
+	padding-top: 0.5rem;
+}
+
+/* opened by a citation jump: no animation, so the target is already in place when the page scrolls */
+.entry[data-instant="true"] .reveal {
+	transition: none;
+}
+
+/* the reference list inside a collapsed reference group */
+.revealInner > .references {
+	padding-top: 0.6rem;
+	padding-bottom: 0.2rem;
+}
+
+/* ---------- figures (projects and patents) ---------- */
+
+/* set like a figure in a paper: the whole image, centred, with a small numbered caption beneath */
+.figure {
+	margin: 0.9rem 0 0.2rem;
+	text-align: center;
+}
+
+/* several images of one project (Fig. n(a), n(b)) sit side by side only where each keeps a readable width */
+.figureSet {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	column-gap: 1.25rem;
+	align-items: end;
+}
+
+.figureSet > .figure + .figure {
+	margin-top: 0.9rem;
+}
+
+.figureButton {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	background: none;
+	cursor: zoom-in;
+}
+
+.figureButton:focus {
+	outline: none;
+}
+
+.figureButton:focus-visible {
+	outline: 2px solid var(--rp-link);
+	outline-offset: 3px;
+}
+
+/* never cropped: the image keeps its own colours and aspect ratio in both themes; tall photographs are
+   limited in height so one figure never fills the screen */
+.figureImage {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: min(30rem, 70vh);
+	margin: 0 auto;
+	object-fit: contain;
+}
+
+.caption {
+	margin-top: 0.5rem;
+	font-size: 0.85em;
+	line-height: 1.45;
+	color: var(--rp-muted);
+	text-align: center;
+	text-indent: 0;
+}
+
+/* ---------- enlarged figure viewer (a modal <dialog>) ---------- */
+
+.viewerOpen {
+	overflow: hidden;
+}
+
+.viewer {
+	width: 100vw;
+	max-width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	max-height: 100vh;
+	max-height: 100dvh;
+	margin: 0;
+	padding: 0.5rem 1rem 1rem;
+	border: 0;
+	background: rgb(10, 10, 12);
+	color: #f4f4f5;
+	font-family: var(--font-paper), "Latin Modern Roman", "CMU Serif", Georgia, serif;
+	font-style: normal;
+	opacity: 0;
+	transition: opacity 180ms ease-out;
+}
+
+.viewer[open] {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.viewer[data-visible="true"] {
+	opacity: 1;
+}
+
+/* the dialog's own solid background hides the page, so it can fade with the dialog */
+.viewer::backdrop {
+	background: transparent;
+}
+
+.viewerTop {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.viewerStage {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 0;
+	overflow: hidden;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.viewerImage {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 100%;
+	object-fit: contain;
+	background: #fff;
+	transform-origin: center;
+	transition: transform 160ms ease-out;
+	cursor: zoom-in;
+	-webkit-user-drag: none;
+}
+
+.viewerStage[data-zoomed="true"] .viewerImage {
+	cursor: grab;
+}
+
+.viewerStage[data-gesture="true"] .viewerImage {
+	transition: none;
+}
+
+.viewerStage[data-zoomed="true"][data-gesture="true"] .viewerImage {
+	cursor: grabbing;
+}
+
+.viewerFoot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.35rem;
+	padding-top: 0.75rem;
+}
+
+.viewerCaption {
+	max-width: 60ch;
+	margin: 0;
+	font-size: 1rem;
+	line-height: 1.45;
+	text-align: center;
+}
+
+.viewerBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	column-gap: 0.25rem;
+}
+
+.viewerCount {
+	padding: 0 0.5rem;
+	color: #a1a1aa;
+	font-variant-numeric: tabular-nums;
+}
+
+.viewerButton {
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0 0.75rem;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 1rem;
+	cursor: pointer;
+}
+
+.viewerButton:hover:not(:disabled) {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+.viewerButton:disabled {
+	color: #71717a;
+	cursor: default;
+}
+
+.viewerButton:focus-visible {
+	outline: 2px solid #93c5fd;
+	outline-offset: 2px;
+}
+
+/* ---------- project details and publication links ---------- */
+
+.listHeading {
+	margin: 1rem 0 0.35rem;
+	font-size: 1em;
+	font-weight: 700;
+	line-height: 1.4;
+	text-align: left;
+}
+
+.achievements {
+	margin: 0;
+	padding-left: 1.25em;
+	list-style: disc;
+	text-align: left;
+}
+
+.achievements li {
+	padding-left: 0.15em;
+}
+
+.achievements li + li {
+	margin-top: 0.3rem;
+}
+
+.related {
+	margin-top: 0.75rem;
+	text-indent: 0;
+}
+
+.entryLink {
+	margin-top: 0.5rem;
+	text-indent: 0;
+}
+
+.external {
+	white-space: nowrap;
+}
+
+.externalIcon {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-left: 0.15em;
+	vertical-align: -0.05em;
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* "[To be filled]": regular upright text in the muted colour */
+.placeholder {
+	color: var(--rp-muted);
+	text-indent: 0;
+}
+
+/* the contribution phrase is never split by hyphenation */
+.emphasis {
+	color: var(--rp-ink);
+	hyphens: manual;
+	-webkit-hyphens: manual;
+}
+
+/* ---------- links and citations ---------- */
+
+.paper a {
+	color: var(--rp-link);
+	text-decoration: none;
+	border-radius: 2px;
+	transition: color 120ms ease;
+}
+
+.paper a:hover {
+	color: var(--rp-link-hover);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.15em;
+}
+
+.paper a:focus-visible {
+	outline: 2px solid var(--rp-link);
+	outline-offset: 2px;
+}
+
+.cite {
+	white-space: nowrap;
+	font-weight: 400;
+	scroll-margin-top: 7rem;
+}
+
+/* ---------- references ---------- */
+
+.references {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.95em;
+	line-height: 1.42;
+}
+
+.reference {
+	display: grid;
+	grid-template-columns: 2.2em minmax(0, 1fr);
+	column-gap: 0.4em;
+	margin: 0 -0.4em;
+	padding: 0.2em 0.4em;
+	border-radius: 3px;
+	scroll-margin-top: 7rem;
+}
+
+.reference + .reference {
+	margin-top: 0.55rem;
+}
+
+.reference:focus {
+	outline: none;
+}
+
+.reference:focus-visible {
+	outline: 2px solid var(--rp-link);
+	outline-offset: 1px;
+}
+
+.reference:target,
+.flash {
+	animation: rp-flash 1.8s ease-out;
+}
+
+@keyframes rp-flash {
+	0%,
+	35% {
+		background-color: var(--rp-flash);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+
+.referenceLabel {
+	font-variant-numeric: tabular-nums;
+}
+
+.referenceText {
+	text-align: left;
+	overflow-wrap: break-word;
+}
+
+/* ---------- tablet: two columns at about 20em each ---------- */
+
+@media (max-width: 1023px) {
+	.paper {
+		padding-left: 1.5rem;
+		padding-right: 1.5rem;
+		font-size: 1.0625rem;
+	}
+
+	.columns {
+		column-gap: 2.25rem;
+	}
+}
+
+/* ---------- phones: one continuous column, ragged right, phone-sized reading text ---------- */
+
+@media (max-width: 759px) {
+	.paper {
+		padding: 5.25rem 1.25rem 4rem;
+		font-size: 1.125rem; /* 18px */
+		line-height: 1.55;
+	}
+
+	.titleBlock {
+		margin-bottom: 2rem;
+	}
+
+	.title {
+		font-size: 1.9em; /* about 34px */
+	}
+
+	.team {
+		font-size: 1.4em;
+		font-weight: 700;
+	}
+
+	.affiliation,
+	.counts {
+		font-size: 0.95em;
+	}
+
+	.columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.column + .column,
+	.section + .section {
+		margin-top: 2.5rem;
+	}
+
+	.sectionHeading {
+		font-size: 1.45em; /* about 26px */
+		margin-bottom: 1rem !important;
+	}
+
+	.body {
+		text-align: left;
+		text-indent: 0;
+		hyphens: manual;
+		-webkit-hyphens: manual;
+	}
+
+	.entry {
+		padding: 0.9rem 0; /* about 16px */
+	}
+
+	/* the year moves to its own small line under the title; the toggle keeps its column */
+	.entryHead {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"title toggle"
+			"year toggle";
+		column-gap: 0.5rem;
+	}
+
+	.entryTitle {
+		font-size: 1.1em; /* about 20px */
+	}
+
+	.year {
+		line-height: 1.4;
+	}
+
+	/* blue on phones for discoverability, with a 44px touch target whose icon lines up with the text edge */
+	.toggle {
+		width: 44px;
+		height: 44px;
+		margin: calc((1.43em - 44px) / 2) -11px calc((1.43em - 44px) / 2) 0;
+		color: var(--rp-link);
+	}
+
+	.toggleIcon {
+		width: 22px;
+		height: 22px;
+	}
+
+	.references {
+		font-size: 1em;
+		line-height: 1.5;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.paper a,
+	.toggle,
+	.toggleVertical,
+	.reveal,
+	.entry[data-open="true"] .reveal,
+	.viewer,
+	.viewerImage {
+		transition: none;
+	}
+}

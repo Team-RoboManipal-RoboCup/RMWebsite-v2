@@ -47,6 +47,10 @@ export default defineConfig({
 							.id("heroMedia")
 							.child(S.document().schemaType("heroMedia").documentId("heroMedia")),
 						S.listItem()
+							.title("Research Page")
+							.id("researchPage")
+							.child(S.document().schemaType("researchPage").documentId("researchPage")),
+						S.listItem()
 							.title("Team Members (By Year)")
 							.child(
 								S.list()
@@ -73,7 +77,7 @@ export default defineConfig({
 						S.divider(),
 						...S.documentTypeListItems().filter(
 							(listItem: ListItemBuilder) =>
-								listItem.getId() !== "teamSettings" && listItem.getId() !== "heroMedia"
+								!["teamSettings", "heroMedia", "researchPage"].includes(listItem.getId() ?? "")
 						),
 					]),
 		}),

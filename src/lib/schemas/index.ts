@@ -1,6 +1,10 @@
 import Competition from "./Competition";
 import GalleryItem from "./GalleryItem";
 import HeroMedia from "./HeroMedia";
+import Patent from "./Patent";
+import ResearchPage from "./ResearchPage";
+import ResearchPaper from "./ResearchPaper";
+import ResearchProject from "./ResearchProject";
 import RoboCupGalleryItem from "./RoboCupGalleryItem";
 import RoboCupVideo from "./RoboCupVideo";
 import Sponsor from "./Sponsor";
@@ -18,4 +22,8 @@ export const schemas = [
 	TeamSettings,
 	Competition,
 	Work,
+	ResearchPage,
+	ResearchProject,
+	ResearchPaper,
+	Patent,
 ];
