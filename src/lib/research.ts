@@ -25,6 +25,7 @@ export interface ResearchLinkRecord {
 interface ResearchRecordBase {
 	readonly _id: string;
 	readonly title?: string | null;
+	readonly slug?: string | null;
 	readonly summary?: string | null;
 	/** Short phrase from the summary shown in bold; ignored unless it appears in the summary verbatim. */
 	readonly highlight?: string | null;
@@ -66,7 +67,6 @@ export interface ResearchPresentationRecord {
 }
 
 export interface ResearchPaperRecord extends ResearchRecordBase {
-	readonly slug?: string | null;
 	/** Authors in the order of the publication's byline. */
 	readonly authors?: readonly string[] | null;
 	/** Team members credited on the paper, as listed by the team; kept separately from the byline. */
@@ -135,6 +135,14 @@ export interface ResearchReference {
 	readonly links: readonly ResearchLink[];
 }
 
+/** One labelled detail under an entry, e.g. "Presented at" / "RCAAI Conference, 2026". */
+export interface ResearchFact {
+	readonly label: string;
+	readonly value: string;
+	/** Set when the value itself is a link (a DOI). */
+	readonly url?: string;
+}
+
 /** The summary split around its bold contribution phrase, so it can be rendered without HTML strings. */
 export interface SummaryParts {
 	readonly before: string;
@@ -162,6 +170,8 @@ export interface ResearchEntry {
 	readonly id: string;
 	/** Unique per listing (a paper can be listed in two sections); used for the row's ids and React key. */
 	readonly key: string;
+	/** Readable, stable name for the page address: the Sanity slug, the patent number, or the document id. */
+	readonly slug: string;
 	readonly kind: ResearchKind;
 	/** 1-based citation number across papers and patents, shared by every listing of the same paper. */
 	readonly number: number;
@@ -184,6 +194,8 @@ export interface ResearchEntry {
 	readonly category?: PatentCategory;
 	/** Patents only: the illustration, when one exists. */
 	readonly figure?: ResearchFigure;
+	/** Publication, conference or patent details, shown under the abstract. */
+	readonly facts: readonly ResearchFact[];
 	readonly reference: ResearchReference;
 }
 
@@ -196,6 +208,7 @@ export interface ResearchCitation {
 
 export interface ResearchProjectEntry {
 	readonly id: string;
+	readonly slug: string;
 	/** Fragment-safe key from the document id. */
 	readonly key: string;
 	readonly title: string;
@@ -428,6 +441,43 @@ function paperStatus(record: ResearchPaperRecord): string {
 	return PLACEHOLDERS.journal;
 }
 
+/** "IEEE Access, vol. 13, pp. 1-9", or the placeholder when the venue is missing. */
+function venueLine(publication: ResearchPublicationRecord): string {
+	const venue = clean(publication.venue);
+	if (!venue) return PLACEHOLDERS.journal;
+	const volume = clean(publication.volume);
+	const pages = clean(publication.pages);
+	return [venue, clean(publication.series), volume ? `vol. ${volume}` : undefined, pages ? `pp. ${pages}` : undefined]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function presentationLine(presentation: ShownPresentation): string {
+	const when = formatResearchDate(presentation.date) ?? validYear(presentation.year);
+	return `${presentation.conference}${when ? `, ${when}` : ""}`;
+}
+
+/** Publication and conference details of a paper; a detail that is not known is left out. */
+export function buildPaperFacts(record: ResearchPaperRecord): ResearchFact[] {
+	const publication = record.publication;
+	const facts: ResearchFact[] = [];
+	if (publication && clean(publication.status)) {
+		facts.push({ label: "Published in", value: venueLine(publication) });
+		const publisher = clean(publication.publisher);
+		if (publisher) facts.push({ label: "Publisher", value: publisher });
+		const date = formatResearchDate(publication.date) ?? validYear(publication.year);
+		if (date) facts.push({ label: "Date", value: date });
+		const doi = normaliseDoi(publication.doi);
+		const url = doi ? getSafeHttpUrl(`https://doi.org/${encodeURI(doi)}`) : null;
+		if (doi) facts.push({ label: "DOI", value: doi, ...(url ? { url } : {}) });
+	}
+	presentationsOf(record).forEach((presentation) =>
+		facts.push({ label: "Presented at", value: presentationLine(presentation) })
+	);
+	facts.push({ label: "Status", value: paperStatus(record) });
+	return facts;
+}
+
 export function buildPaperReference(record: ResearchPaperRecord): ResearchReference {
 	const authors = cleanList(record.authors);
 	const team = cleanList(record.teamContributors);
@@ -435,15 +485,7 @@ export function buildPaperReference(record: ResearchPaperRecord): ResearchRefere
 	const details: string[] = [];
 
 	if (publication && clean(publication.status)) {
-		const volume = clean(publication.volume);
-		const pages = clean(publication.pages);
-		const venue = [
-			clean(publication.venue),
-			clean(publication.series),
-			volume ? `vol. ${volume}` : undefined,
-			pages ? `pp. ${pages}` : undefined,
-		].filter(Boolean);
-		details.push(clean(publication.venue) ? venue.join(", ") : PLACEHOLDERS.journal);
+		details.push(venueLine(publication));
 		const date = formatResearchDate(publication.date) ?? validYear(publication.year);
 		const imprint = [clean(publication.publisher), date].filter(Boolean).join(", ");
 		if (imprint) details.push(imprint);
@@ -452,8 +494,7 @@ export function buildPaperReference(record: ResearchPaperRecord): ResearchRefere
 	}
 
 	presentationsOf(record).forEach((presentation) => {
-		const when = formatResearchDate(presentation.date) ?? validYear(presentation.year);
-		details.push(`Presented at ${presentation.conference}${when ? `, ${when}` : ""}`);
+		details.push(`Presented at ${presentationLine(presentation)}`);
 	});
 	details.push(`Status: ${paperStatus(record)}`);
 
@@ -485,21 +526,29 @@ export function patentYear(record: PatentRecord): string | undefined {
 	return category === "filed" && filed ? `Filed ${filed}` : undefined;
 }
 
-export function buildPatentReference(record: PatentRecord): ResearchReference {
-	const inventors = cleanList(record.inventors);
+/** Number, status and dates of a patent; an unknown date is left out, an unknown number or status is marked. */
+export function buildPatentFacts(record: PatentRecord): ResearchFact[] {
 	const category = patentCategory(record);
-	const number = clean(record.number);
 	const status =
 		clean(record.status) ?? (category === "published" ? "Published" : category === "filed" ? "Filed" : undefined);
 	const filingDate = formatResearchDate(record.filingDate);
 	const publicationDate = formatResearchDate(record.publicationDate);
+	return [
+		{
+			label: category === "published" ? "Patent No." : "Application No.",
+			value: clean(record.number) ?? PLACEHOLDERS.patent,
+		},
+		{ label: "Status", value: status ?? PLACEHOLDERS.patent },
+		...(filingDate ? [{ label: "Filing date", value: filingDate }] : []),
+		...(publicationDate ? [{ label: "Publication date", value: publicationDate }] : []),
+	];
+}
 
-	const details: string[] = [];
-	const numberLabel = category === "published" ? "Patent No." : "Application No.";
-	details.push(number ? `${numberLabel} ${number}` : `${numberLabel} ${PLACEHOLDERS.patent}`);
-	details.push(`Status: ${status ?? PLACEHOLDERS.patent}`);
-	if (filingDate) details.push(`Filing date: ${filingDate}`);
-	if (publicationDate) details.push(`Publication date: ${publicationDate}`);
+export function buildPatentReference(record: PatentRecord): ResearchReference {
+	const inventors = cleanList(record.inventors);
+	const details = buildPatentFacts(record).map(({ label, value }) =>
+		label.endsWith("No.") ? `${label} ${value}` : `${label}: ${value}`
+	);
 
 	return {
 		contributors: inventors.length > 0 ? inventors.join(", ") : PLACEHOLDERS.inventors,
@@ -602,6 +651,7 @@ function patentEntry(
 	return {
 		id: record._id,
 		key: slug,
+		slug: toAnchorSlug(clean(record.number) ?? record._id),
 		kind: "patent",
 		number,
 		referenceAnchor: `ref-${slug}`,
@@ -611,6 +661,7 @@ function patentEntry(
 		year: patentYear(record),
 		category,
 		figure,
+		facts: buildPatentFacts(record),
 		reference: buildPatentReference(record),
 	};
 }
@@ -656,6 +707,7 @@ export function buildResearchContent(
 		const entry: ResearchEntry = {
 			id: record._id,
 			key,
+			slug: toAnchorSlug(clean(record.slug) ?? record._id),
 			kind: "paper",
 			number: citation,
 			referenceAnchor: `ref-${slug}`,
@@ -665,6 +717,7 @@ export function buildResearchContent(
 			year,
 			context,
 			publicationLink: publicationLink(record),
+			facts: buildPaperFacts(record),
 			reference: buildPaperReference(record),
 		};
 		if (known === undefined) {
@@ -723,6 +776,7 @@ export function buildResearchContent(
 		return {
 			id: record._id,
 			key: toAnchorSlug(record._id),
+			slug: toAnchorSlug(clean(record.slug) ?? record._id),
 			title: clean(record.title) ?? "",
 			summary: summary ?? PLACEHOLDERS.description,
 			hasSummary: summary !== undefined,
@@ -747,25 +801,6 @@ export function buildResearchContent(
 		references: [...paperReferences, ...publishedPatents, ...filedPatents],
 		referenceGroups,
 	};
-}
-
-function plural(count: number, singular: string, pluralForm: string): string {
-	return `${count} ${count === 1 ? singular : pluralForm}`;
-}
-
-/** The count line under the affiliation, from the entries actually displayed in each section. */
-export function summariseCounts(content: ResearchContent): string {
-	const counts: [number, string, string][] = [
-		[content.projects.length, "Research Project", "Research Projects"],
-		[content.publishedPapers.length, "Published Paper", "Published Papers"],
-		[content.conferencePapers.length, "Conference Presentation", "Conference Presentations"],
-		[content.publishedPatents.length, "Published Patent", "Published Patents"],
-		[content.filedPatents.length, "Filed Patent", "Filed Patents"],
-	];
-	return counts
-		.filter(([count]) => count > 0)
-		.map(([count, singular, pluralForm]) => plural(count, singular, pluralForm))
-		.join(" · ");
 }
 
 /** "[1]–[10]" for a reference group, or "[11]" when it holds one entry. */

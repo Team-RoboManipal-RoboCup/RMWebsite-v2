@@ -10,7 +10,7 @@ export default {
 			name: "abstract",
 			title: "Abstract",
 			description:
-				"One paragraph introducing the team's research, shown under the Abstract heading. Leave empty to use the built-in default text.",
+				"One paragraph introducing the team's research. Kept for reference: the current page layout opens on a project instead and does not show it.",
 			type: "text",
 			rows: 6,
 			validation: (rule: Rule): Rule => rule.max(1200),

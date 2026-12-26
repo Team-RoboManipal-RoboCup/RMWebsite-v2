@@ -11,7 +11,14 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { navLinks } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export default function Navbar(): React.JSX.Element {
+interface NavbarProps {
+	/** Overrides the bar's width and side padding, for a page whose content is wider than the default. */
+	readonly containerClassName?: string;
+	/** Extra controls shown beside the menu button on small screens. */
+	readonly mobileActions?: React.ReactNode;
+}
+
+export default function Navbar({ containerClassName, mobileActions }: NavbarProps = {}): React.JSX.Element {
 	const pathname = usePathname();
 	const isHome = pathname === "/";
 	const [scrolled, setScrolled] = useState(false);
@@ -41,7 +48,10 @@ export default function Navbar(): React.JSX.Element {
 			)}>
 			<nav
 				aria-label="Primary navigation"
-				className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8 lg:px-12">
+				className={cn(
+					"mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8 lg:px-12",
+					containerClassName
+				)}>
 				<Link href="/" className="flex items-center focus:outline-none">
 					<Image
 						src="/logo_dark.png"
@@ -85,6 +95,7 @@ export default function Navbar(): React.JSX.Element {
 				</ul>
 
 				<div className="flex items-center md:hidden">
+					{mobileActions}
 					<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
 						<SheetTrigger asChild>
 							<button

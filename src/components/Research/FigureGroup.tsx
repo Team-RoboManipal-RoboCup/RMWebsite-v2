@@ -1,11 +1,12 @@
 "use client";
 
+import { Maximize2 } from "lucide-react";
 import Image from "next/image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ResearchFigure } from "@/lib/research";
 
-import styles from "./ResearchPaper.module.css";
+import styles from "./Research.module.css";
 
 const MAX_SCALE = 4;
 const ZOOM_STEP = 1.6;
@@ -45,7 +46,7 @@ function captionOf(figure: ResearchFigure): string {
 
 /**
  * The figures of one entry, set like figures in a paper: each whole image, never cropped, with its numbered
- * caption ("Fig. 4(a). ..."). Images are only requested the first time the entry is opened.
+ * caption ("Fig. 4(a). ...").
  *
  * Selecting an image opens it enlarged in a modal dialog that fades in and out (instantly with reduced
  * motion). The viewer zooms with the wheel, a double click or tap, a pinch or its buttons, pans by dragging
@@ -55,15 +56,19 @@ function captionOf(figure: ResearchFigure): string {
 export default function FigureGroup({
 	figures,
 	title,
+	priority,
+	diagram = false,
 }: {
 	readonly figures: readonly ResearchFigure[];
 	/** What the figures show, for the viewer's accessible name, e.g. "RMMD V2". */
 	readonly title: string;
+	/** Load the first image early: it is part of the first screen. */
+	readonly priority: boolean;
+	/** Labelled diagrams: keeps the enlarge icon off the image. */
+	readonly diagram?: boolean;
 }): React.JSX.Element {
-	const rootRef = useRef<HTMLDivElement>(null);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
-	const [requested, setRequested] = useState(false);
 	const [index, setIndex] = useState<number | null>(null);
 	const [visible, setVisible] = useState(false);
 	const [view, setViewState] = useState<View>(FIT);
@@ -76,21 +81,6 @@ export default function FigureGroup({
 	const closeTimer = useRef<number | undefined>(undefined);
 	const count = figures.length;
 	const current = index === null ? null : figures[index];
-
-	useEffect(() => {
-		const holder = rootRef.current?.closest<HTMLElement>("[data-expandable]");
-		if (!holder || holder.dataset.open === "true") {
-			setRequested(true);
-			return undefined;
-		}
-		const observer = new MutationObserver(() => {
-			if (holder.dataset.open !== "true") return;
-			setRequested(true);
-			observer.disconnect();
-		});
-		observer.observe(holder, { attributes: true, attributeFilter: ["data-open"] });
-		return (): void => observer.disconnect();
-	}, []);
 
 	/** Keeps a zoomed image from being dragged out of view; at full fit it is always centred. */
 	const fitted = useCallback((next: View): View => {
@@ -316,27 +306,29 @@ export default function FigureGroup({
 	const zoomed = view.scale > 1;
 
 	return (
-		<div ref={rootRef} className={count > 1 ? styles.figureSet : undefined}>
+		<div className={count > 1 ? styles.figureSet : undefined}>
 			{figures.map((figure, position) => (
-				<figure key={figure.key} className={styles.figure}>
-					{requested && (
-						<button
-							type="button"
-							className={styles.figureButton}
-							onClick={(): void => open(position)}
-							aria-haspopup="dialog"
-							aria-label={`Enlarge ${figure.label}: ${figure.caption}`}>
-							<Image
-								className={styles.figureImage}
-								src={figure.src}
-								width={figure.width}
-								height={figure.height}
-								alt={figure.alt}
-								loading="lazy"
-								sizes="(max-width: 759px) 100vw, 520px"
-							/>
-						</button>
-					)}
+				<figure key={figure.key} className={styles.figure} data-diagram={diagram ? "true" : "false"}>
+					<button
+						type="button"
+						className={styles.figureButton}
+						style={{ "--figure-ratio": figure.width / figure.height } as React.CSSProperties}
+						onClick={(): void => open(position)}
+						aria-haspopup="dialog"
+						aria-label={`Enlarge ${figure.label}: ${figure.caption}`}>
+						<Image
+							className={styles.figureImage}
+							src={figure.src}
+							width={figure.width}
+							height={figure.height}
+							alt={figure.alt}
+							{...(priority && position === 0 ? { priority: true } : { loading: "lazy" as const })}
+							sizes="(max-width: 1023px) 100vw, 70vw"
+						/>
+						<span className={styles.enlarge} aria-hidden="true">
+							<Maximize2 className={styles.enlargeIcon} strokeWidth={1.75} focusable="false" />
+						</span>
+					</button>
 					<figcaption className={styles.caption}>{captionOf(figure)}</figcaption>
 				</figure>
 			))}

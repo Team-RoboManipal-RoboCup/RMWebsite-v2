@@ -17,7 +17,6 @@ import {
 	type ResearchEntry,
 	type ResearchPaperRecord,
 	splitSummary,
-	summariseCounts,
 	toAnchorSlug,
 } from "../src/lib/research";
 import { RESEARCH_PAPER_INTERNAL_NOTES, RESEARCH_PAPERS } from "../src/lib/researchPapers";
@@ -348,27 +347,6 @@ describe("research scanning aids", (): void => {
 			else if (entry.summary.emphasis)
 				assert.ok(entry.summary.emphasis.split(" ").length <= 5, `${entry.id} highlights too much`);
 		});
-	});
-
-	it("counts the displayed records in each section", (): void => {
-		assert.strictEqual(
-			summariseCounts(PAGE),
-			"5 Research Projects · 3 Published Papers · 9 Conference Presentations · 8 Published Patents · 14 Filed Patents"
-		);
-		const mixed = buildResearchContent(
-			[published("p", "Paper", { presentations: [{ conference: "Conf" }] })],
-			[
-				{ _id: "a", title: "Published", category: "published" },
-				{ _id: "b", title: "Filed", category: "filed" },
-				{ _id: "x", title: "No section" },
-			],
-			[{ _id: "r", title: "Project" }]
-		);
-		assert.strictEqual(
-			summariseCounts(mixed),
-			"1 Research Project · 1 Published Paper · 1 Conference Presentation · 1 Published Patent · 1 Filed Patent"
-		);
-		assert.strictEqual(summariseCounts(buildResearchContent([], [])), "");
 	});
 
 	it("labels patent years by their section's own date and never invents one", (): void => {

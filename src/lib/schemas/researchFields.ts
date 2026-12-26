@@ -128,7 +128,7 @@ export const researchSlugField = {
 	name: "slug",
 	type: "slug",
 	description:
-		"Short web-safe name, generated from the title. Links on the page use the document id, so changing it breaks nothing.",
+		"Short web-safe name, generated from the title. It appears in this entry's address on /research, so links already shared stop opening this entry if it changes.",
 	options: { source: "title", maxLength: 96 },
 	validation: (rule: Rule): Rule => rule.required(),
 };
