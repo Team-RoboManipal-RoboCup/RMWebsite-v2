@@ -30,6 +30,14 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A non-contact rotational speed measurement system that uses infrared sensing and an LMV321 comparator for reliable pulse detection. An STM32F1 microcontroller calculates rotational speed through input capture, supporting real-time OLED display and CSV data logging via Micro USB.",
 		highlight: "non-contact rotational speed measurement system",
+		annotations: [
+			{
+				_key: "infrared-sensing",
+				term: "infrared sensing",
+				explanation:
+					"Detecting light beyond the visible red range. A pattern on a rotating object produces a pulse each time it passes.",
+			},
+		],
 		illustration: figure(
 			"rotational-speed-infrared.webp",
 			1236,
@@ -48,6 +56,13 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A compact dental device kit combining a 3D-printed handpiece module with LED indicators and a vibration-isolating clamp. A rotatable watch module provides colour-coded feedback and gesture-based controls to assist dental procedures.",
 		highlight: "colour-coded feedback",
+		annotations: [
+			{
+				_key: "gesture-based-controls",
+				term: "gesture-based controls",
+				explanation: "Using a movement such as a wrist twist to change a setting without pressing a button.",
+			},
+		],
 		illustration: figure(
 			"smart-dental-device-kit.webp",
 			1174,
@@ -66,6 +81,14 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A voltage measurement system that combines a voltage divider and PC817 optocoupler to provide electrical isolation of up to 3 kV. Polynomial calibration compensates for optocoupler nonlinearities, with a reported measurement precision of 10 mV and accuracy of 50 mV.",
 		highlight: "electrical isolation",
+		annotations: [
+			{
+				_key: "optocoupler",
+				term: "optocoupler",
+				explanation:
+					"A component that sends a signal across an insulating gap using light, keeping the two circuits electrically separate.",
+			},
+		],
 		illustration: figure(
 			"voltage-isolation-optocoupler.webp",
 			1166,
@@ -84,6 +107,14 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A wearable monitoring system that uses two wireless IMU sensors to track three-dimensional head and jaw movements. BLE Mesh communication and AI-based processing are designed to support at-home assessment of conditions such as sleep apnoea and bruxism.",
 		highlight: "two wireless IMU sensors",
+		annotations: [
+			{
+				_key: "imu-sensors",
+				term: "IMU sensors",
+				explanation:
+					"Inertial sensors measure motion, such as acceleration and rotation. Comparing two readings can distinguish jaw motion from head motion.",
+			},
+		],
 		illustration: figure(
 			"wearable-sleep-jaw-sensors.webp",
 			814,
@@ -102,6 +133,13 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"An ergonomic wrist-worn device featuring a rotatable 1.69-inch LCD for real-time jaw-angle feedback. Colour-coded indicators communicate different levels of angular deviation, while wrist-twist gestures allow hands-free switching between display modes.",
 		highlight: "real-time jaw-angle feedback",
+		annotations: [
+			{
+				_key: "wrist-twist-gestures",
+				term: "wrist-twist gestures",
+				explanation: "Turning the wrist to change a setting without pressing a button.",
+			},
+		],
 		illustration: figure(
 			"angulation-watch-module.webp",
 			1176,
@@ -120,6 +158,14 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A video-based ergonomic analysis system that extracts skeletal landmarks and identifies stable frames using confidence scores and movement patterns. Clustering identifies dominant sitting postures and selects representative frames for quantitative posture analysis.",
 		highlight: "dominant sitting postures",
+		annotations: [
+			{
+				_key: "skeletal-landmarks",
+				term: "skeletal landmarks",
+				explanation:
+					"Points in an image that mark body locations such as shoulders, hips and knees. Their relative positions describe posture.",
+			},
+		],
 		illustration: figure(
 			"sitting-posture-video.webp",
 			684,
@@ -138,6 +184,14 @@ export const RESEARCH_PATENTS: readonly PatentRecord[] = [
 		summary:
 			"A bidirectional communication system that enables electrically isolated data transmission over a single optical channel. Infrared LEDs alternate between transmission and detection modes, supporting I²C and half-duplex UART communication with isolation of up to 5 kV.",
 		highlight: "single optical channel",
+		annotations: [
+			{
+				_key: "optical-channel",
+				term: "optical channel",
+				explanation:
+					"A path that carries information using light. The devices take turns sending and receiving over the same path.",
+			},
+		],
 		illustration: figure(
 			"bidirectional-optical-isolation.webp",
 			892,

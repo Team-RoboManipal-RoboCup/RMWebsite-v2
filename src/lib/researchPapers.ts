@@ -11,7 +11,9 @@ import type { ResearchPaperRecord } from "./research";
  * Rules for this data:
  * - Titles are as supplied; the three published titles follow the publisher's own punctuation.
  * - Published papers: `authors`, venue, pages, publisher, date and DOI are copied from the publisher's
- *   record (DOI registry, checked 19 December 2026); the team's own list is kept in `teamContributors`.
+ *   record (DOI registry, checked 26 December 2026); the team's own list is kept in `teamContributors`.
+ *   The registry does not give the Springer book's volume or editors: the volume (1492) is from booksellers'
+ *   records, and the editors are as supplied by the team.
  * - Conference papers: `authors` holds the names supplied by the team; nothing else is known, so no
  *   venue, date or link is set. A year is set only where the table gives one.
  * - No description has been supplied, so none is set and the page shows "[To be filled]".
@@ -29,7 +31,11 @@ export const RESEARCH_PAPER_INTERNAL_NOTES: Readonly<Record<string, string>> = {
 
 const SPRINGER_BOOK = {
 	venue: "Intelligent Control, Robotics, and Industrial Automation",
+	kind: "chapter",
 	series: "Lecture Notes in Electrical Engineering",
+	volume: "1492",
+	editors: ["Ishwar Bhiradi", "Jose Machado"],
+	place: "Singapore",
 	publisher: "Springer Nature Singapore",
 	date: "2026-02-10",
 } as const;
@@ -45,6 +51,7 @@ export const RESEARCH_PAPERS: readonly ResearchPaperRecord[] = [
 		teamContributors: ["Srikar Bharadwaj R", "Dr. Prajwal Shenoy", "Dr. Vaishnavi Nayak"],
 		publication: {
 			status: "Published",
+			kind: "article",
 			venue: "IEEE Access",
 			volume: "13",
 			pages: "176713–176728",

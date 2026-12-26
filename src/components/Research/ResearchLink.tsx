@@ -1,56 +1,35 @@
 import { ArrowUpRight } from "lucide-react";
 import React from "react";
 
-import { addressOf, type ResearchSelection } from "@/lib/researchNavigation";
+import type { ResearchView } from "@/lib/researchNavigation";
 
+import { useJournal } from "./journalContext";
 import styles from "./Research.module.css";
 
-/** How the page was asked to change entry, which decides where focus goes and which Contents groups are open. */
-export type NavigationSource = "contents" | "arrow" | "jump";
-
-export type Navigate = (selection: ResearchSelection, source: NavigationSource) => void;
-
-interface EntryLinkProps {
-	readonly to: ResearchSelection;
-	readonly source: NavigationSource;
-	readonly navigate: Navigate;
-	readonly className?: string;
-	readonly current?: boolean;
-	readonly ariaLabel?: string;
-	readonly children: React.ReactNode;
+interface ViewLinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick"> {
+	readonly to: ResearchView;
+	readonly onOpen: () => void;
 }
 
 /**
- * A link to another entry of this page. It has a real address, so it can be copied or opened in a new tab;
- * a plain click changes the entry in place without loading the page again.
+ * A link to another view of this page. It has a real address, so it can be copied or opened in a new tab; a
+ * plain click changes the view in place without loading the page again.
  */
-export function EntryLink({
-	to,
-	source,
-	navigate,
-	className,
-	current,
-	ariaLabel,
-	children,
-}: EntryLinkProps): React.JSX.Element {
+export function ViewLink({ to, onOpen, children, ...rest }: ViewLinkProps): React.JSX.Element {
+	const { hrefOf } = useJournal();
 	const onClick = (event: React.MouseEvent<HTMLAnchorElement>): void => {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();
-		navigate(to, source);
+		onOpen();
 	};
 	return (
-		<a
-			href={addressOf(to)}
-			className={className}
-			aria-current={current ? "page" : undefined}
-			aria-label={ariaLabel}
-			onClick={onClick}>
+		<a {...rest} href={hrefOf(to)} onClick={onClick}>
 			{children}
 		</a>
 	);
 }
 
-/** An outside link in the site's style: opens in a new tab, with the site's arrow icon. */
+/** An outside link: opens in a new tab, with the site's arrow icon. */
 export function ExternalLink({
 	url,
 	children,

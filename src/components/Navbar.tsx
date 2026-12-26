@@ -14,11 +14,9 @@ import { cn } from "@/lib/utils";
 interface NavbarProps {
 	/** Overrides the bar's width and side padding, for a page whose content is wider than the default. */
 	readonly containerClassName?: string;
-	/** Extra controls shown beside the menu button on small screens. */
-	readonly mobileActions?: React.ReactNode;
 }
 
-export default function Navbar({ containerClassName, mobileActions }: NavbarProps = {}): React.JSX.Element {
+export default function Navbar({ containerClassName }: NavbarProps = {}): React.JSX.Element {
 	const pathname = usePathname();
 	const isHome = pathname === "/";
 	const [scrolled, setScrolled] = useState(false);
@@ -95,7 +93,6 @@ export default function Navbar({ containerClassName, mobileActions }: NavbarProp
 				</ul>
 
 				<div className="flex items-center md:hidden">
-					{mobileActions}
 					<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
 						<SheetTrigger asChild>
 							<button

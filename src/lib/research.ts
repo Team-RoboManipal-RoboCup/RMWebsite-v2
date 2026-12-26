@@ -1,3 +1,12 @@
+import { annotate, type AnnotatedText, type ResearchAnnotationRecord } from "./researchAnnotations";
+import type { CitationSource } from "./researchCitation";
+import {
+	buildPeopleIndex,
+	peopleOf,
+	type ResearchContributorRecord,
+	type ResearchPerson,
+	structuredName,
+} from "./researchPeople";
 import { getSafeHttpUrl } from "./security";
 
 /**
@@ -32,20 +41,33 @@ interface ResearchRecordBase {
 	readonly status?: string | null;
 	readonly links?: readonly ResearchLinkRecord[] | null;
 	readonly documentUrl?: string | null;
+	/** Margin notes: technical terms from the summary, each with a short explanation. */
+	readonly annotations?: readonly (ResearchAnnotationRecord | null)[] | null;
 	readonly order?: number | null;
 }
+
+/** What was published: decides how the paper is cited. */
+export const PUBLICATION_KINDS = ["article", "chapter"] as const;
+export type PublicationKind = (typeof PUBLICATION_KINDS)[number];
 
 /** Where and when a paper was published, as on the publisher's record. */
 export interface ResearchPublicationRecord {
 	/** "Published" lists the paper under Published Papers; "Accepted" only shows in its reference. */
 	readonly status?: string | null;
+	/** "article" (journal) or "chapter" (proceedings or book); worked out from the other details when empty. */
+	readonly kind?: string | null;
 	/** Journal, or the book or proceedings title for a chapter. */
 	readonly venue?: string | null;
 	/** Book series, e.g. Lecture Notes in Electrical Engineering. */
 	readonly series?: string | null;
 	readonly publisher?: string | null;
 	readonly volume?: string | null;
+	readonly issue?: string | null;
 	readonly pages?: string | null;
+	/** Editors of a proceedings or book, in the order of its title page. */
+	readonly editors?: readonly string[] | null;
+	/** Place of publication, e.g. Singapore. */
+	readonly place?: string | null;
 	/** Full publication date (YYYY-MM-DD), when the publisher gives one. */
 	readonly date?: string | null;
 	/** Publication year, for records that give only a year. */
@@ -107,13 +129,23 @@ export interface PatentRecord extends ResearchRecordBase {
 	readonly officialUrl?: string | null;
 }
 
+/** One heading and paragraph under "Technical notes". */
+export interface ResearchTechnicalNoteRecord {
+	readonly _key?: string | null;
+	readonly title?: string | null;
+	readonly text?: string | null;
+}
+
 export interface ResearchProjectRecord {
 	readonly _id: string;
 	readonly title?: string | null;
 	readonly slug?: string | null;
 	readonly summary?: string | null;
-	/** Completed technical achievements, one per line. Plans are never listed here. */
+	/** Completed technical work under short headings. Plans are never listed here. */
+	readonly technicalNotes?: readonly (ResearchTechnicalNoteRecord | null)[] | null;
+	/** The same information without headings; shown only when there are no technical notes. */
 	readonly achievements?: readonly (string | null)[] | null;
+	readonly annotations?: readonly (ResearchAnnotationRecord | null)[] | null;
 	/** Photographs and illustrations in display order. */
 	readonly images?: readonly (ResearchImageRecord | null)[] | null;
 	/** Document ids of related papers; only papers shown on the page are cited. */
@@ -182,6 +214,8 @@ export interface ResearchEntry {
 	readonly title: string;
 	/** The description, or "[To be filled]" (never bold) when none has been written yet. */
 	readonly summary: SummaryParts;
+	/** The same description with its margin-note terms marked. */
+	readonly annotated: AnnotatedText;
 	/** False when the record has no description and the placeholder is shown instead. */
 	readonly hasSummary: boolean;
 	/** Year shown beside the title, e.g. "2025" for a paper or "Filed 2025" for a patent. */
@@ -192,6 +226,14 @@ export interface ResearchEntry {
 	readonly publicationLink?: ResearchLink;
 	/** Patents only: the section the patent is listed in. */
 	readonly category?: PatentCategory;
+	/** Short status for indexes and previews, e.g. "Published · Presented" or "Filed". */
+	readonly status: string;
+	/** Authors or inventors as credited, in order. */
+	readonly people: readonly ResearchPerson[];
+	/** Papers only: the team's own credit, when it names different people from the publication's byline. */
+	readonly teamPeople: readonly ResearchPerson[];
+	/** Papers only: what the citation formats are generated from. */
+	readonly citation?: CitationSource;
 	/** Patents only: the illustration, when one exists. */
 	readonly figure?: ResearchFigure;
 	/** Publication, conference or patent details, shown under the abstract. */
@@ -206,6 +248,12 @@ export interface ResearchCitation {
 	readonly title: string;
 }
 
+export interface ResearchTechnicalNote {
+	readonly key: string;
+	readonly title?: string;
+	readonly text: string;
+}
+
 export interface ResearchProjectEntry {
 	readonly id: string;
 	readonly slug: string;
@@ -214,8 +262,10 @@ export interface ResearchProjectEntry {
 	readonly title: string;
 	/** The description, or "[To be filled]". */
 	readonly summary: string;
+	readonly annotated: AnnotatedText;
 	readonly hasSummary: boolean;
-	readonly achievements: readonly string[];
+	/** Technical notes in order; a note taken from a plain achievement has no heading. */
+	readonly notes: readonly ResearchTechnicalNote[];
 	readonly figures: readonly ResearchFigure[];
 	readonly related: readonly ResearchCitation[];
 }
@@ -446,10 +496,63 @@ function venueLine(publication: ResearchPublicationRecord): string {
 	const venue = clean(publication.venue);
 	if (!venue) return PLACEHOLDERS.journal;
 	const volume = clean(publication.volume);
+	const issue = clean(publication.issue);
 	const pages = clean(publication.pages);
-	return [venue, clean(publication.series), volume ? `vol. ${volume}` : undefined, pages ? `pp. ${pages}` : undefined]
+	return [
+		venue,
+		clean(publication.series),
+		volume ? `vol. ${volume}` : undefined,
+		issue ? `no. ${issue}` : undefined,
+		pages ? `pp. ${pages}` : undefined,
+	]
 		.filter(Boolean)
 		.join(", ");
+}
+
+/** "Published", "Presented", "Published · Presented", or the placeholder when neither is recorded. */
+function shortPaperStatus(record: ResearchPaperRecord): string {
+	const parts = [clean(record.publication?.status), presentationsOf(record).length > 0 ? "Presented" : undefined];
+	return parts.filter(Boolean).join(" · ") || PLACEHOLDERS.journal;
+}
+
+function publicationKind(publication: ResearchPublicationRecord): PublicationKind {
+	const stored = PUBLICATION_KINDS.find((kind) => kind === clean(publication.kind));
+	const isBook = !!clean(publication.series) || cleanList(publication.editors).length > 0;
+	return stored ?? (isBook ? "chapter" : "article");
+}
+
+/** The details a citation is written from. Nothing is filled in: a missing detail stays missing. */
+function citationSource(
+	record: ResearchPaperRecord,
+	contributors: readonly ResearchContributorRecord[]
+): CitationSource {
+	const byline = cleanList(record.authors);
+	const names = byline.length > 0 ? byline : cleanList(record.teamContributors);
+	const publication = clean(record.publication?.status) ? record.publication : undefined;
+	const presentation = presentationsOf(record)[0] as ShownPresentation | undefined;
+	return {
+		title: stripFinalStop(clean(record.title) ?? ""),
+		authors: names.map((name) => structuredName(name, contributors)),
+		publication: publication
+			? {
+					kind: publicationKind(publication),
+					accepted: clean(publication.status) !== "Published",
+					venue: clean(publication.venue),
+					series: clean(publication.series),
+					volume: clean(publication.volume),
+					issue: clean(publication.issue),
+					pages: clean(publication.pages),
+					publisher: clean(publication.publisher),
+					place: clean(publication.place),
+					editors: cleanList(publication.editors).map((name) => structuredName(name, contributors)),
+					year: paperYear(record),
+					doi: normaliseDoi(publication.doi),
+			  }
+			: undefined,
+		presentation: presentation
+			? { conference: presentation.conference, year: presentationYear(presentation) }
+			: undefined,
+	};
 }
 
 function presentationLine(presentation: ShownPresentation): string {
@@ -633,19 +736,43 @@ export function buildProjectFigures(record: ResearchProjectRecord, number: numbe
 
 // ---------- Assembly ----------
 
-function summaryOf(record: ResearchRecordBase): { summary: SummaryParts; hasSummary: boolean } {
+function summaryOf(record: ResearchRecordBase): {
+	summary: SummaryParts;
+	annotated: AnnotatedText;
+	hasSummary: boolean;
+} {
 	// Descriptions never carry citation numbers; strip one if an editor typed it anyway.
 	const summary = (clean(record.summary) ?? "").replace(/\s*\[\d+\]\s*(?=\.?$)/, "");
 	return summary.length > 0
-		? { summary: splitSummary(summary, record.highlight), hasSummary: true }
-		: { summary: { before: PLACEHOLDERS.description, emphasis: "", after: "" }, hasSummary: false };
+		? {
+				summary: splitSummary(summary, record.highlight),
+				annotated: annotate(summary, record.annotations),
+				hasSummary: true,
+		  }
+		: {
+				summary: { before: PLACEHOLDERS.description, emphasis: "", after: "" },
+				annotated: annotate(PLACEHOLDERS.description, null),
+				hasSummary: false,
+		  };
+}
+
+/** Technical notes with text, or the plain achievements when a project has none. */
+function technicalNotesOf(record: ResearchProjectRecord): ResearchTechnicalNote[] {
+	const notes = toList(record.technicalNotes).flatMap((note, index) => {
+		const text = clean(note?.text);
+		return text ? [{ key: clean(note?._key) ?? String(index), title: clean(note?.title), text }] : [];
+	});
+	return notes.length > 0
+		? notes
+		: cleanList(record.achievements).map((text, index) => ({ key: `achievement-${index}`, text }));
 }
 
 function patentEntry(
 	record: PatentRecord,
 	number: number,
 	category: PatentCategory,
-	figure: ResearchFigure | undefined
+	figure: ResearchFigure | undefined,
+	people: readonly ResearchPerson[]
 ): ResearchEntry {
 	const slug = toAnchorSlug(record._id);
 	return {
@@ -660,6 +787,9 @@ function patentEntry(
 		...summaryOf(record),
 		year: patentYear(record),
 		category,
+		status: clean(record.status) ?? (category === "published" ? "Published" : "Filed"),
+		people,
+		teamPeople: [],
 		figure,
 		facts: buildPatentFacts(record),
 		reference: buildPatentReference(record),
@@ -675,8 +805,11 @@ function patentEntry(
 export function buildResearchContent(
 	papers: readonly ResearchPaperRecord[] | null | undefined,
 	patents: readonly PatentRecord[] | null | undefined,
-	projects: readonly ResearchProjectRecord[] | null | undefined = []
+	projects: readonly ResearchProjectRecord[] | null | undefined = [],
+	contributors: readonly ResearchContributorRecord[] | null | undefined = []
 ): ResearchContent {
+	const contributorRecords = toList(contributors);
+	const peopleIndex = buildPeopleIndex(contributorRecords);
 	let number = 0;
 	let figureNumber = 0;
 
@@ -704,6 +837,11 @@ export function buildResearchContent(
 		const citation = known ?? ++number;
 		const listing = (listings.get(record._id) ?? 0) + 1;
 		listings.set(record._id, listing);
+		const byline = peopleOf(cleanList(record.authors), peopleIndex);
+		const team = peopleOf(cleanList(record.teamContributors), peopleIndex);
+		const teamDiffers =
+			byline.length > 0 &&
+			(team.length !== byline.length || team.some(({ id }) => !byline.some((person) => person.id === id)));
 		const entry: ResearchEntry = {
 			id: record._id,
 			key,
@@ -717,6 +855,10 @@ export function buildResearchContent(
 			year,
 			context,
 			publicationLink: publicationLink(record),
+			status: shortPaperStatus(record),
+			people: byline.length > 0 ? byline : team,
+			teamPeople: teamDiffers ? team : [],
+			citation: citationSource(record, contributorRecords),
 			facts: buildPaperFacts(record),
 			reference: buildPaperReference(record),
 		};
@@ -760,7 +902,13 @@ export function buildResearchContent(
 				const citation = ++number;
 				const figure = buildFigure(record, figureNumber + 1);
 				if (figure) figureNumber += 1;
-				return patentEntry(record, citation, category, figure);
+				return patentEntry(
+					record,
+					citation,
+					category,
+					figure,
+					peopleOf(cleanList(record.inventors), peopleIndex)
+				);
 			});
 	const publishedPatents = patentEntries("published");
 	const filedPatents = patentEntries("filed");
@@ -779,8 +927,9 @@ export function buildResearchContent(
 			slug: toAnchorSlug(clean(record.slug) ?? record._id),
 			title: clean(record.title) ?? "",
 			summary: summary ?? PLACEHOLDERS.description,
+			annotated: annotate(summary ?? PLACEHOLDERS.description, summary ? record.annotations : null),
 			hasSummary: summary !== undefined,
-			achievements: cleanList(record.achievements),
+			notes: technicalNotesOf(record),
 			figures: projectFigures[index],
 			related,
 		};

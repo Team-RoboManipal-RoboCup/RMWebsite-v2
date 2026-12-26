@@ -2,6 +2,7 @@ import Competition from "./Competition";
 import GalleryItem from "./GalleryItem";
 import HeroMedia from "./HeroMedia";
 import Patent from "./Patent";
+import ResearchContributor from "./ResearchContributor";
 import ResearchPage from "./ResearchPage";
 import ResearchPaper from "./ResearchPaper";
 import ResearchProject from "./ResearchProject";
@@ -26,4 +27,5 @@ export const schemas = [
 	ResearchProject,
 	ResearchPaper,
 	Patent,
+	ResearchContributor,
 ];

@@ -42,7 +42,7 @@ export const researchHighlightField = {
 	name: "highlight",
 	type: "string",
 	description:
-		"Optional. A short phrase copied exactly from the summary (for example: consistent measurement depth) that states the contribution or result. It is shown in bold; the rest of the summary stays regular.",
+		"Optional. A short phrase copied exactly from the summary (for example: consistent measurement depth) that states the contribution or result. Kept with the record; the current page layout sets the whole summary in regular weight.",
 	validation: (rule: Rule): Rule =>
 		rule.max(80).custom((value: unknown, context: ValidationContext) => {
 			if (typeof value !== "string" || value.trim() === "") return true;
@@ -51,6 +51,50 @@ export const researchHighlightField = {
 				? true
 				: "Copy the phrase exactly as it appears in the summary.";
 		}),
+};
+
+/** Margin notes. Each belongs to the document it is entered on; numbers follow the text and are not stored. */
+export const researchAnnotationsField = {
+	title: "Margin notes",
+	name: "annotations",
+	type: "array",
+	description:
+		"Optional, and best kept to one or two per entry. Each explains a technical term in the description for a general reader. The page marks the term with a small number, in the order the terms appear in the text; these numbers have nothing to do with citation numbers such as [1].",
+	of: [
+		{
+			type: "object",
+			name: "researchAnnotation",
+			title: "Margin note",
+			fields: [
+				{
+					title: "Technical term",
+					name: "term",
+					type: "string",
+					description: "Copied exactly from the description, for example: computer vision.",
+					validation: (rule: Rule): Rule =>
+						rule
+							.required()
+							.max(60)
+							.custom((value: unknown, context: ValidationContext) => {
+								if (typeof value !== "string" || value.trim() === "") return true;
+								const summary = (context.document as { summary?: unknown } | undefined)?.summary;
+								return typeof summary === "string" && summary.includes(value.trim())
+									? true
+									: "This term is not in the description, so its note will not be shown.";
+							}),
+				},
+				{
+					title: "Explanation",
+					name: "explanation",
+					type: "text",
+					rows: 3,
+					description: "One or two short sentences in plain language.",
+					validation: (rule: Rule): Rule => rule.required().max(240),
+				},
+			],
+			preview: { select: { title: "term", subtitle: "explanation" } },
+		},
+	],
 };
 
 export const researchVisibilityField = {

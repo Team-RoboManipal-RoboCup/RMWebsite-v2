@@ -4,6 +4,7 @@ import type { Rule, ValidationContext } from "sanity";
 import { PATENT_CATEGORIES, PATENT_CATEGORY_LABELS, type PatentCategory } from "../research";
 import { apiVersion } from "../sanity/env";
 import {
+	researchAnnotationsField,
 	researchDocumentField,
 	researchHighlightField,
 	researchOrderField,
@@ -59,13 +60,14 @@ export default {
 		},
 		researchSummaryField,
 		researchHighlightField,
+		researchAnnotationsField,
 		{
 			title: "Inventors",
 			name: "inventors",
 			type: "array",
 			of: [{ type: "string" }],
 			description:
-				"Every inventor, in the order on the filing (drag to reorder). Leave empty if not yet confirmed; the reference then shows [To be filled]. Never type a placeholder here.",
+				"Every inventor as credited, in the order on the filing (drag to reorder). If someone is credited under different spellings, add a Research Contributor record so their entries are listed together. Leave empty if not yet confirmed; the reference then shows [To be filled]. Never type a placeholder here.",
 		},
 		{
 			title: "Patent or application number",

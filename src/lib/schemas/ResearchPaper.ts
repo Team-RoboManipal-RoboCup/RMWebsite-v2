@@ -2,6 +2,7 @@ import type { Rule } from "sanity";
 
 import { PAPER_STATUSES } from "../research";
 import {
+	researchAnnotationsField,
 	researchDocumentField,
 	researchHighlightField,
 	researchInternalNoteField,
@@ -32,13 +33,14 @@ export default {
 		researchSlugField,
 		researchSummaryField,
 		researchHighlightField,
+		researchAnnotationsField,
 		{
 			title: "Authors",
 			name: "authors",
 			type: "array",
 			of: [{ type: "string" }],
 			description:
-				"Every author in the order of the publication's byline (drag to reorder), as on the publisher's page. For a paper that is only presented, the authors known so far. Shown in the reference. Never type a placeholder here.",
+				"Every author in the order of the publication's byline (drag to reorder), as on the publisher's page. For a paper that is only presented, the authors known so far. Shown under the title and used in citations. Never type a placeholder here.",
 		},
 		{
 			title: "Team contributors",
@@ -46,7 +48,7 @@ export default {
 			type: "array",
 			of: [{ type: "string" }],
 			description:
-				"Team RoboManipal members credited on the paper, as the team lists them. Kept separately from the byline and shown only when no authors are entered.",
+				"Team RoboManipal members credited on the paper, as the team lists them. Kept separately from the byline: shown as Team contributors when it names different people, and never used in citations once authors are entered.",
 		},
 		{
 			title: "Publication",
@@ -64,6 +66,20 @@ export default {
 					options: { list: PAPER_STATUSES.map((value) => ({ title: value, value })), layout: "radio" },
 				},
 				{
+					title: "Kind of publication",
+					name: "kind",
+					type: "string",
+					description:
+						"Decides how the paper is cited. When empty, a paper with a book series or editors is cited as a chapter, any other as a journal article.",
+					options: {
+						list: [
+							{ title: "Journal article", value: "article" },
+							{ title: "Conference proceedings or book chapter", value: "chapter" },
+						],
+						layout: "radio",
+					},
+				},
+				{
 					title: "Journal or book",
 					name: "venue",
 					type: "string",
@@ -75,8 +91,23 @@ export default {
 					type: "string",
 					description: "Book series, if any, e.g. Lecture Notes in Electrical Engineering.",
 				},
+				{
+					title: "Editors",
+					name: "editors",
+					type: "array",
+					of: [{ type: "string" }],
+					description:
+						"Proceedings and books only: the editors in the order of the title page, given names first.",
+				},
 				{ title: "Publisher", name: "publisher", type: "string" },
+				{
+					title: "Place of publication",
+					name: "place",
+					type: "string",
+					description: "City of the publisher, used when citing a chapter, e.g. Singapore.",
+				},
 				{ title: "Volume", name: "volume", type: "string" },
+				{ title: "Issue", name: "issue", type: "string", description: "Journal issue number, if any." },
 				{ title: "Pages", name: "pages", type: "string", description: "e.g. 291–302" },
 				{
 					title: "Publication date",

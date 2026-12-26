@@ -487,23 +487,38 @@ describe("research figures", (): void => {
 });
 
 describe("research projects", (): void => {
-	it("lists the five projects in order, with their descriptions and achievements, and no citations", (): void => {
+	it("lists the five projects in order, with their descriptions and technical notes, and no citations", (): void => {
 		assert.deepStrictEqual(
 			PAGE.projects.map((project) => project.title),
 			["FarmBot", "Compression Belt", "JawFlex", "RMMD V2", "General Angulator"]
 		);
 		assert.deepStrictEqual(
-			PAGE.projects.map((project) => project.achievements.length),
-			[4, 3, 3, 4, 4]
+			PAGE.projects.map((project) => project.notes.length),
+			[3, 3, 3, 3, 3]
 		);
 		PAGE.projects.forEach((project) => {
 			assert.strictEqual(project.hasSummary, true, project.id);
 			assert.deepStrictEqual(project.related, []);
-			project.achievements.forEach((line) => assert.doesNotMatch(line, /\b(will|plan|future)\b/i));
+			project.notes.forEach(({ text }) => assert.doesNotMatch(text, /\b(will|plan|future)\b/i));
 		});
 		assert.ok(PAGE.projects[1].summary.includes("Mayo Clinic professor"));
 		assert.doesNotMatch(JSON.stringify(RESEARCH_PROJECTS), /clinical trial|approved|approval/i);
 		assert.doesNotMatch(JSON.stringify(RESEARCH_PROJECTS), /202441026487|Research paper/);
+	});
+
+	it("falls back to plain achievements when a project has no technical notes", (): void => {
+		const page = buildResearchContent(
+			[],
+			[],
+			[{ _id: "p", title: "Rover", slug: "rover", achievements: ["Built it.", " ", "Drove it."] }]
+		);
+		assert.deepStrictEqual(
+			page.projects[0].notes.map(({ title, text }) => [title, text]),
+			[
+				[undefined, "Built it."],
+				[undefined, "Drove it."],
+			]
+		);
 	});
 
 	it("maps each original image to its project with numbered captions and meaningful alt text", (): void => {
@@ -620,7 +635,7 @@ describe("research paper data (published papers and conference presentations)", 
 			"Status: Published",
 		]);
 		assert.deepStrictEqual(PAGE.publishedPapers[1].reference.details, [
-			"Intelligent Control, Robotics, and Industrial Automation, Lecture Notes in Electrical Engineering, pp. 291–302",
+			"Intelligent Control, Robotics, and Industrial Automation, Lecture Notes in Electrical Engineering, vol. 1492, pp. 291–302",
 			"Springer Nature Singapore, 10 February 2026",
 			"DOI: 10.1007/978-981-95-2901-8_22",
 			"Presented at RCAAI Conference",

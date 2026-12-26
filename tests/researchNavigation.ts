@@ -2,252 +2,251 @@ import "mocha";
 
 import * as assert from "assert";
 
-import { buildResearchContent, MISSING, type ResearchEntry } from "../src/lib/research";
+import { buildResearchContent } from "../src/lib/research";
+import { RESEARCH_CONTRIBUTORS } from "../src/lib/researchContributors";
 import {
 	addressOf,
 	buildResearchSections,
-	entrySelection,
-	firstOf,
+	contributionsOf,
+	defaultView,
+	filterView,
+	INDEX_PAGE_SIZE,
+	indexPage,
 	locate,
-	neighbour,
-	openGroupsFor,
 	parseAddress,
-	referenceSelection,
-	type ResearchListId,
-	type ResearchSelection,
-	researchStatistics,
+	readSaved,
+	type ResearchAddress,
+	type ResearchFilterId,
+	type ResearchSectionId,
+	type ResearchView,
+	searchReferences,
+	step,
+	turnPage,
+	viewOf,
 } from "../src/lib/researchNavigation";
 import { RESEARCH_PAPERS } from "../src/lib/researchPapers";
 import { RESEARCH_PATENTS } from "../src/lib/researchPatents";
 import { RESEARCH_PROJECTS } from "../src/lib/researchProjects";
 
-const PAGE = buildResearchContent(RESEARCH_PAPERS, RESEARCH_PATENTS, RESEARCH_PROJECTS);
+const PAGE = buildResearchContent(RESEARCH_PAPERS, RESEARCH_PATENTS, RESEARCH_PROJECTS, RESEARCH_CONTRIBUTORS);
 const SECTIONS = buildResearchSections(PAGE);
-const LISTS = SECTIONS.flatMap((section) => section.lists);
 
-function neighbourSlug(list: ResearchListId, item: string, step: 1 | -1): string | undefined {
-	const location = locate(SECTIONS, { list, item });
-	assert.ok(location, `${list}/${item} not found`);
-	return neighbour(location, step)?.slug;
+function first(section: ResearchSectionId, filter: ResearchFilterId): ResearchView {
+	const found = SECTIONS.find(({ id }) => id === section)?.filters.find(({ id }) => id === filter);
+	assert.ok(found, `${section}/${filter}`);
+	return filterView(section, found);
 }
 
-/** Reads a page address the way the browser does. */
-function open(address: string): ResearchSelection | undefined {
-	const params = new URL(address, "http://localhost").searchParams;
-	return parseAddress(SECTIONS, { section: params.get("section"), item: params.get("item"), ref: params.get("ref") });
+function read(address: string): ResearchView {
+	const params = new URLSearchParams(address.split("?")[1]);
+	const value: ResearchAddress = {
+		section: params.get("section"),
+		item: params.get("item"),
+		page: params.get("page"),
+		ref: params.get("ref"),
+	};
+	return parseAddress(SECTIONS, value);
 }
 
-describe("research statistics", (): void => {
-	it("counts each project, paper and patent once", (): void => {
+describe("research sections and filters", (): void => {
+	it("counts each record once, however many filters list it", (): void => {
 		assert.deepStrictEqual(
-			researchStatistics(PAGE).map(({ label, count }) => [label, count]),
+			SECTIONS.map(({ id, count, filters }) => [id, count, filters.map(({ id: f, items }) => [f, items.length])]),
 			[
-				["Projects", 5],
-				["Papers", 10],
-				["Patents", 22],
+				["projects", 5, [["all", 5]]],
+				[
+					"papers",
+					10,
+					[
+						["all", 10],
+						["published", 3],
+						["presented", 9],
+					],
+				],
+				[
+					"patents",
+					22,
+					[
+						["published", 8],
+						["filed", 14],
+					],
+				],
 			]
 		);
-		assert.strictEqual(PAGE.publishedPapers.length + PAGE.conferencePapers.length, 12);
 	});
 
-	it("follows the records shown, down to none", (): void => {
-		const paper = {
-			_id: "p",
-			title: "Paper",
-			publication: { status: "Published" },
-			presentations: [{ conference: "A" }, { conference: "B" }],
-		};
-		const counts = (content = PAGE): number[] => researchStatistics(content).map(({ count }) => count);
-		assert.deepStrictEqual(counts(buildResearchContent([paper], [], [])), [0, 1, 0]);
-		assert.deepStrictEqual(counts(buildResearchContent([], [], [])), [0, 0, 0]);
+	it("includes a new record everywhere without other changes", (): void => {
+		const page = buildResearchContent(
+			[
+				...RESEARCH_PAPERS,
+				{ _id: "new", title: "New Paper", authors: ["Riya Tilekar"], presentations: [{ conference: "ICRA" }] },
+			],
+			RESEARCH_PATENTS,
+			RESEARCH_PROJECTS
+		);
+		const papers = buildResearchSections(page)[1];
+		assert.deepStrictEqual([papers.count, papers.filters.map(({ items }) => items.length)], [11, [11, 3, 10]]);
+		const found = searchReferences(page.references, "icra riya");
+		assert.deepStrictEqual(
+			found.map(({ id }) => id),
+			["new"]
+		);
+		assert.strictEqual(contributionsOf(page.references, found[0].people[0].id).papers.length, 1);
+	});
+
+	it("copes with an empty dataset", (): void => {
+		const sections = buildResearchSections(buildResearchContent([], [], []));
+		sections.forEach(({ id }) => {
+			const view = defaultView(sections, id);
+			assert.strictEqual(view.item, undefined);
+			assert.strictEqual(step(sections, view, 1), undefined);
+			assert.strictEqual(turnPage(sections, view, 1), undefined);
+			assert.deepStrictEqual(parseAddress(sections, { section: id, item: "gone" }), view);
+		});
+	});
+
+	it("gives entries that share a slug their own addresses", (): void => {
+		const twins = ["a", "b"].map((id) => ({ _id: id, title: "Rover", slug: "rover" }));
+		const sections = buildResearchSections(buildResearchContent([], [], twins));
+		assert.deepStrictEqual(
+			sections[0].filters[0].items.map(({ slug }) => slug),
+			["rover", "rover-2"]
+		);
 	});
 });
 
-describe("research contents", (): void => {
-	it("lists every record under its section, in page order", (): void => {
-		assert.deepStrictEqual(
-			SECTIONS.map((section) => [
-				section.numeral,
-				section.label,
-				section.lists.map((list) => [list.label, list.items.length]),
-			]),
-			[
-				["I", "Research Projects", [["", 5]]],
-				[
-					"II",
-					"Research Papers",
-					[
-						["Published Papers", 3],
-						["Papers Presented at Conferences", 9],
-					],
-				],
-				[
-					"III",
-					"Patents",
-					[
-						["Published Patents", 8],
-						["Filed Patents", 14],
-					],
-				],
-				["IV", "References", [["", 3]]],
-			]
-		);
-		assert.deepStrictEqual(
-			SECTIONS[0].lists[0].items.map((item) => item.title),
-			["FarmBot", "Compression Belt", "JawFlex", "RMMD V2", "General Angulator"]
+describe("research stepping and pages", (): void => {
+	it("walks each filter in order and wraps at both ends without leaving it", (): void => {
+		SECTIONS.forEach(({ id, filters }) =>
+			filters.forEach((filter) => {
+				let view: ResearchView = { ...filterView(id, filter), reading: true };
+				const seen = filter.items.map(() => {
+					const { item } = view;
+					view = step(SECTIONS, view, 1) ?? view;
+					return item;
+				});
+				assert.deepStrictEqual(
+					seen,
+					filter.items.map((item) => item.id)
+				);
+				assert.strictEqual(view.item, filter.items[0].id);
+				assert.strictEqual(step(SECTIONS, view, -1)?.item, filter.items[filter.items.length - 1].id);
+			})
 		);
 	});
 
-	it("leaves out empty lists and sections", (): void => {
-		const sections = buildResearchSections(
-			buildResearchContent([], [{ _id: "f", title: "Filed", category: "filed" }], [])
-		);
-		assert.deepStrictEqual(
-			sections.map((section) => [section.id, section.lists.map((list) => list.id)]),
-			[
-				["patents", ["filed-patents"]],
-				["references", ["references"]],
-			]
-		);
-		assert.deepStrictEqual(firstOf(sections, "patents"), { list: "filed-patents", item: "f" });
-		assert.deepStrictEqual(buildResearchSections(buildResearchContent([], [], [])), []);
-	});
-
-	it("keeps addresses unique within a list, even when two records share a slug", (): void => {
-		LISTS.forEach((list) => {
-			assert.strictEqual(new Set(list.items.map((item) => item.slug)).size, list.items.length, list.id);
-		});
-		const sections = buildResearchSections(
-			buildResearchContent(
-				[],
-				[],
-				[
-					{ _id: "a", title: "One", slug: "same" },
-					{ _id: "b", title: "Two", slug: "same" },
-				]
-			)
-		);
-		assert.deepStrictEqual(
-			sections[0].lists[0].items.map((item) => item.slug),
-			["same", "same-2"]
-		);
+	it("turns index pages of four and stops at the ends", (): void => {
+		assert.strictEqual(INDEX_PAGE_SIZE, 4);
+		let view: ResearchView | undefined = first("patents", "filed");
+		assert.strictEqual(turnPage(SECTIONS, view, -1), undefined);
+		const starts: number[] = [];
+		while (view) {
+			const { filter, index } = locate(SECTIONS, view);
+			const page = indexPage(filter, index);
+			assert.strictEqual(page.pages, 4);
+			starts.push(page.start, page.items.length);
+			view = turnPage(SECTIONS, view, 1);
+		}
+		assert.deepStrictEqual(starts, [0, 4, 4, 4, 8, 4, 12, 2]);
 	});
 });
 
 describe("research addresses", (): void => {
-	it("opens FarmBot by default and for an address it does not know", (): void => {
-		const farmbot = { list: "projects", item: "farmbot" };
-		assert.deepStrictEqual(open("/research"), farmbot);
-		assert.deepStrictEqual(open("/research?section=unknown&item=unknown"), farmbot);
-		assert.deepStrictEqual(open("/research?section=projects&item=removed"), farmbot);
-		assert.strictEqual(parseAddress([], {}), undefined);
-	});
-
-	it("round-trips every entry through its address", (): void => {
-		LISTS.forEach((list) =>
-			list.items.forEach((item) => {
-				const selection = { list: list.id, item: item.slug };
-				assert.deepStrictEqual(open(addressOf(selection)), selection);
-			})
+	it("gives every view its own address and reads it back", (): void => {
+		const seen = new Set<string>();
+		SECTIONS.forEach(({ id, filters }) =>
+			filters.forEach((filter) =>
+				filter.items.forEach((item) => {
+					const view: ResearchView = { section: id, filter: filter.id, item: item.id, reading: true };
+					const address = addressOf(SECTIONS, view);
+					assert.ok(!seen.has(address), address);
+					seen.add(address);
+					assert.deepStrictEqual(read(address), view);
+				})
+			)
 		);
-		assert.strictEqual(addressOf({ list: "projects", item: "farmbot" }), "/research?section=projects&item=farmbot");
 	});
 
-	it("falls back to the first entry of a known section", (): void => {
-		assert.strictEqual(open("/research?section=filed-patents")?.item, "202641068859");
+	it("keeps the paper index page in the address", (): void => {
+		const second = turnPage(SECTIONS, first("papers", "all"), 1);
+		assert.ok(second);
+		assert.strictEqual(addressOf(SECTIONS, second), "/research?section=papers&page=2");
+		assert.deepStrictEqual(read("/research?section=papers&page=2"), second);
+		assert.deepStrictEqual(read("/research?section=papers&page=99"), first("papers", "all"));
 	});
 
-	it("still finds a patent whose link says filed after it moves to published", (): void => {
-		assert.deepStrictEqual(open("/research?section=filed-patents&item=462752-001"), {
-			list: "patents",
-			item: "462752-001",
+	it("still opens addresses shared from the earlier page", (): void => {
+		const cited = PAGE.references[11];
+		const address = `/research?section=references&ref=${cited.referenceAnchor.replace(/^ref-/, "")}`;
+		assert.strictEqual(read(address).item, cited.id);
+		assert.strictEqual(read(address).section, "patents");
+		assert.strictEqual(read("/research?section=presentations").filter, "presented");
+	});
+
+	it("follows a patent that has moved to the other category", (): void => {
+		const filed = locate(SECTIONS, first("patents", "filed")).item;
+		assert.ok(filed);
+		assert.deepStrictEqual(read(`/research?section=patents&item=${filed.slug}`), {
+			section: "patents",
+			filter: "filed",
+			item: filed.id,
+			reading: true,
 		});
 	});
 
-	it("keeps a paper in the list it was opened from", (): void => {
-		const item = "linear-induction-motors-in-transit-application";
-		assert.strictEqual(open(`/research?section=papers&item=${item}`)?.list, "papers");
-		assert.strictEqual(open(`/research?section=presentations&item=${item}`)?.list, "presentations");
+	it("opens the first project for anything unknown", (): void => {
+		["/research", "/research?section=nope", "/research?item=nope", "/research?section=references&ref=nope"].forEach(
+			(address) => assert.deepStrictEqual(read(address), defaultView(SECTIONS, "projects"), address)
+		);
+	});
+
+	it("stays in the current filter when it lists the record, and leaves it otherwise", (): void => {
+		const shared = locate(SECTIONS, first("papers", "published")).filter.items[1].id;
+		assert.strictEqual(viewOf(SECTIONS, shared, first("papers", "presented"))?.filter, "presented");
+		assert.strictEqual(viewOf(SECTIONS, shared, first("patents", "filed"))?.filter, "all");
+		assert.strictEqual(viewOf(SECTIONS, "gone"), undefined);
 	});
 });
 
-describe("research previous and next", (): void => {
-	it("moves within one list and wraps round at its ends", (): void => {
-		assert.strictEqual(neighbourSlug("projects", "farmbot", 1), "compression-belt");
-		assert.strictEqual(neighbourSlug("projects", "farmbot", -1), "general-angulator");
-		assert.strictEqual(neighbourSlug("projects", "general-angulator", 1), "farmbot");
-		const shared = "linear-induction-motors-in-transit-application";
-		assert.strictEqual(neighbourSlug("papers", shared, 1), "natural-language-human-robot-interaction");
-		assert.strictEqual(neighbourSlug("presentations", shared, 1), "low-cost-mems-imu-calibration-review");
+describe("remembered reading position", (): void => {
+	const patent = locate(SECTIONS, first("patents", "filed")).filter.items[13];
+	const saved = {
+		current: "patents",
+		sections: {
+			patents: { view: { section: "patents", filter: "filed", item: patent.id, reading: true }, y: 640, note: 1 },
+			papers: { view: { section: "papers", filter: "published", item: "deleted-paper", reading: true }, y: 90 },
+		},
+		indexY: 210,
+	};
+
+	it("restores positions by document id and drops entries that no longer exist", (): void => {
+		const restored = readSaved(SECTIONS, JSON.stringify(saved));
+		assert.strictEqual(restored?.current, "patents");
+		assert.strictEqual(restored.sections.patents?.view.item, patent.id);
+		assert.strictEqual(restored.sections.patents.y, 640);
+		assert.strictEqual(restored.sections.patents.note, 1);
+		assert.strictEqual(restored.sections.papers, undefined);
+		assert.strictEqual(restored.indexY, 210);
 	});
 
-	it("has no neighbour in a list of one", (): void => {
-		const sections = buildResearchSections(buildResearchContent([], [], [{ _id: "a", title: "Only" }]));
-		const location = locate(sections, { list: "projects", item: "a" });
-		assert.ok(location);
-		assert.strictEqual(neighbour(location, 1), undefined);
-	});
-});
-
-describe("research citations in the explorer", (): void => {
-	it("leads every citation to its own reference and every reference back to its entry", (): void => {
-		PAGE.references.forEach((entry) => {
-			const selection = referenceSelection(SECTIONS, entry.referenceAnchor);
-			assert.ok(selection, entry.id);
-			assert.deepStrictEqual(open(addressOf(selection)), selection);
-			const group = PAGE.referenceGroups.find(({ id }) => id === selection.item);
-			assert.ok(group?.entries.some(({ number }) => number === entry.number));
-			const cited = entrySelection(SECTIONS, entry.id);
-			assert.ok(cited);
-			assert.strictEqual(locate(SECTIONS, cited)?.item.title, entry.title);
-		});
-	});
-
-	it("names the Contents groups that show the selected entry", (): void => {
-		assert.deepStrictEqual(openGroupsFor(SECTIONS, { list: "filed-patents", item: "202641011673" }), [
-			"section-patents",
-			"list-filed-patents",
-		]);
-		assert.deepStrictEqual(openGroupsFor(SECTIONS, undefined), []);
+	it("ignores anything unreadable", (): void => {
+		[null, "", "{", "[]", "7", '{"current":"patents"}', '{"current":"x","sections":{}}'].forEach((raw) =>
+			assert.strictEqual(readSaved(SECTIONS, raw), undefined, String(raw))
+		);
 	});
 });
 
-describe("research entry details", (): void => {
-	const facts = (entry: ResearchEntry | undefined): string[][] =>
-		(entry?.facts ?? []).map(({ label, value }) => [label, value]);
+describe("reference search", (): void => {
+	const ids = (query: string): number[] => searchReferences(PAGE.references, query).map(({ number }) => number);
 
-	it("shows publication and conference details together for a paper that has both", (): void => {
-		assert.deepStrictEqual(facts(PAGE.publishedPapers[1]), [
-			[
-				"Published in",
-				"Intelligent Control, Robotics, and Industrial Automation, Lecture Notes in Electrical Engineering, pp. 291–302",
-			],
-			["Publisher", "Springer Nature Singapore"],
-			["Date", "10 February 2026"],
-			["DOI", "10.1007/978-981-95-2901-8_22"],
-			["Presented at", "RCAAI Conference"],
-			["Status", "Presented and published"],
-		]);
-	});
-
-	it("shows only what is known", (): void => {
-		assert.deepStrictEqual(facts(PAGE.conferencePapers[0]), [
-			["Presented at", "AICECS Conference"],
-			["Status", "Presented"],
-		]);
-		assert.deepStrictEqual(facts(PAGE.publishedPatents[0]), [
-			["Patent No.", "202541096708"],
-			["Status", "Published"],
-		]);
-		assert.deepStrictEqual(facts(PAGE.filedPatents[13]), [
-			["Application No.", "202541126452"],
-			["Status", "CS Filed"],
-			["Filing date", "13 December 2025"],
-		]);
-		const bare = buildResearchContent([], [{ _id: "x", title: "Bare", category: "filed" }]);
-		assert.deepStrictEqual(facts(bare.filedPatents[0]), [
-			["Application No.", MISSING],
-			["Status", "Filed"],
-		]);
+	it("finds references by title, person, number, patent number, DOI and venue", (): void => {
+		assert.strictEqual(ids("").length, 32);
+		assert.deepStrictEqual(ids("[12]"), [12]);
+		assert.deepStrictEqual(ids("462752-001"), [12]);
+		assert.deepStrictEqual(ids("10.1109/access"), [1]);
+		assert.deepStrictEqual(ids("ieee access"), [1]);
+		assert.deepStrictEqual(ids("linear  INDUCTION"), [2]);
+		assert.ok(ids("nayana prabhu").includes(1));
+		assert.deepStrictEqual(ids("zzz"), []);
 	});
 });

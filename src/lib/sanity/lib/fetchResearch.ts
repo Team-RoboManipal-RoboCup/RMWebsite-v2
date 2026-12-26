@@ -5,8 +5,10 @@ import {
 	type ResearchPaperRecord,
 	type ResearchProjectRecord,
 } from "../../research";
+import { RESEARCH_CONTRIBUTORS } from "../../researchContributors";
 import { RESEARCH_PAPERS } from "../../researchPapers";
 import { RESEARCH_PATENTS } from "../../researchPatents";
+import type { ResearchContributorRecord } from "../../researchPeople";
 import { RESEARCH_PROJECTS } from "../../researchProjects";
 import { previewDrafts } from "../env";
 import { previewClient } from "./client";
@@ -15,13 +17,17 @@ interface ResearchQueryResult {
 	readonly projects: ResearchProjectRecord[] | null;
 	readonly papers: ResearchPaperRecord[] | null;
 	readonly patents: PatentRecord[] | null;
+	readonly contributors: ResearchContributorRecord[] | null;
 }
 
 const linkProjection = `links[]{label, url}`;
+const annotationProjection = `annotations[]{_key, term, explanation}`;
 
 export const RESEARCH_QUERY = `{
 	"projects": *[_type == "researchProject" && showOnResearchPage == true && defined(title)] | order(coalesce(order, 999999) asc, _createdAt asc){
 		_id, title, "slug": slug.current, summary, achievements, order,
+		${annotationProjection},
+		technicalNotes[]{_key, title, text},
 		"images": images[]{
 			_key, alt, caption,
 			"url": asset->url,
@@ -31,13 +37,13 @@ export const RESEARCH_QUERY = `{
 		"relatedPapers": relatedPapers[]._ref
 	},
 	"papers": *[_type == "researchPaper" && showOnResearchPage == true && defined(title)] | order(coalesce(order, 999999) asc, _createdAt asc){
-		_id, title, "slug": slug.current, summary, highlight, authors, teamContributors, order, ${linkProjection},
-		publication{status, venue, series, publisher, volume, pages, date, year, doi, url},
+		_id, title, "slug": slug.current, summary, highlight, authors, teamContributors, order, ${linkProjection}, ${annotationProjection},
+		publication{status, kind, venue, series, editors, publisher, place, volume, issue, pages, date, year, doi, url},
 		presentations[]{_key, conference, year, date, status, order},
 		"documentUrl": document.asset->url
 	},
 	"patents": *[_type == "patent" && showOnResearchPage == true && defined(title)] | order(coalesce(order, 999999) asc, _createdAt asc){
-		_id, title, summary, highlight, inventors, number, category, status, filingDate, publicationDate, order,
+		_id, title, summary, highlight, inventors, number, category, status, filingDate, publicationDate, order, ${annotationProjection},
 		"officialUrl": documentUrl,
 		"documentUrl": document.asset->url,
 		"illustration": illustration{
@@ -46,6 +52,9 @@ export const RESEARCH_QUERY = `{
 			"width": asset->metadata.dimensions.width,
 			"height": asset->metadata.dimensions.height
 		}
+	},
+	"contributors": *[_type == "researchContributor" && defined(name)] | order(_createdAt asc){
+		_id, name, creditedAs, familyName, givenNames
 	}
 }`;
 
@@ -75,5 +84,7 @@ export async function fetchResearch(): Promise<ResearchContent> {
 	const patents = cmsPatentCount > 0 ? result?.patents : RESEARCH_PATENTS;
 	const projects = published.projects.length > 0 ? result?.projects : RESEARCH_PROJECTS;
 
-	return buildResearchContent(papers, patents, projects);
+	const contributors = result?.contributors?.length ? result.contributors : RESEARCH_CONTRIBUTORS;
+
+	return buildResearchContent(papers, patents, projects, contributors);
 }

@@ -1,74 +1,67 @@
-import {
-	citationRange,
-	type ReferenceGroup,
-	type ResearchContent,
-	type ResearchEntry,
-	type ResearchProjectEntry,
-} from "./research";
+import type { ResearchContent, ResearchEntry, ResearchProjectEntry } from "./research";
 
 /**
- * Navigation model for /research: the Contents tree, the selected entry and its address.
+ * Navigation model for /research: three sections (projects, papers, patents), the filters inside them, the
+ * entry being read and its address.
  *
- * Contents has four sections. Papers and patents each hold two lists, so a paper that was published and
- * presented appears in both and keeps its place in whichever list it was opened from. Every entry has an
- * address such as /research?section=projects&item=farmbot; the previous and next arrows move within one list.
+ * A filter is a list of its own: Previous and Next, the page numbers and the "03 / 14" counter all stay inside it. A
+ * paper that was presented and then published is one entry; it appears under both filters and is counted once.
  */
 
-export type ResearchSectionId = "projects" | "papers" | "patents" | "references";
-export type ResearchListId = "projects" | "papers" | "presentations" | "patents" | "filed-patents" | "references";
+export type ResearchSectionId = "projects" | "papers" | "patents";
+export type ResearchFilterId = "all" | "published" | "presented" | "filed";
 
-export type ResearchTarget =
-	| { readonly kind: "project"; readonly project: ResearchProjectEntry }
-	| { readonly kind: "entry"; readonly entry: ResearchEntry }
-	| { readonly kind: "references"; readonly group: ReferenceGroup };
-
-export interface ResearchNavItem {
-	/** Name used in the address, unique within its list. */
+export interface ResearchItem {
+	/** Document id: stable however entries are renamed or reordered. */
+	readonly id: string;
+	/** Name used in the address, unique within its section. */
 	readonly slug: string;
 	readonly title: string;
-	/** Muted text beside the title, e.g. the citation range of a reference group. */
-	readonly meta?: string;
-	readonly target: ResearchTarget;
+	readonly project?: ResearchProjectEntry;
+	readonly entry?: ResearchEntry;
 }
 
-export interface ResearchList {
-	readonly id: ResearchListId;
-	/** Subsection heading; empty for a section with a single list. */
+export interface ResearchFilter {
+	readonly id: ResearchFilterId;
+	/** "All", "Published", ...; also the word before "Patents" in the index heading. */
 	readonly label: string;
-	/** One entry of this list, for the arrows' accessible names, e.g. "filed patent". */
-	readonly itemName: string;
-	readonly items: readonly ResearchNavItem[];
+	readonly items: readonly ResearchItem[];
 }
 
 export interface ResearchSection {
 	readonly id: ResearchSectionId;
 	readonly numeral: string;
+	/** "Research Projects" */
 	readonly label: string;
-	readonly lists: readonly ResearchList[];
+	/** "Projects" */
+	readonly shortLabel: string;
+	/** Each record once, however many filters it appears under. */
+	readonly count: number;
+	readonly filters: readonly ResearchFilter[];
 }
 
-export interface ResearchSelection {
-	readonly list: ResearchListId;
-	readonly item: string;
-	/** References only: the reference to point out, as its entry's anchor. */
-	readonly reference?: string;
+export interface ResearchView {
+	readonly section: ResearchSectionId;
+	readonly filter: ResearchFilterId;
+	/** The selected entry (document id); undefined when the filter is empty. */
+	readonly item?: string;
+	/** Papers only: true while a paper is open, false on the paper index. Always true elsewhere. */
+	readonly reading: boolean;
 }
 
 /** The address parameters as they arrive, on the server or in the browser. */
 export interface ResearchAddress {
 	readonly section?: string | null;
 	readonly item?: string | null;
+	readonly page?: string | null;
 	readonly ref?: string | null;
 }
 
-export interface ResearchStatistic {
-	readonly section: ResearchSectionId;
-	readonly label: string;
-	readonly count: number;
-}
+/** Entries on one page of the paper and patent indexes. */
+export const INDEX_PAGE_SIZE = 4;
 
 /** Two documents may share a slug by mistake; the later ones get a suffix so each keeps its own address. */
-function withUniqueSlugs(items: readonly ResearchNavItem[]): ResearchNavItem[] {
+function withUniqueSlugs(items: readonly ResearchItem[]): ResearchItem[] {
 	const used = new Set<string>();
 	return items.map((item) => {
 		let slug = item.slug;
@@ -78,222 +71,307 @@ function withUniqueSlugs(items: readonly ResearchNavItem[]): ResearchNavItem[] {
 	});
 }
 
-function entryItems(entries: readonly ResearchEntry[]): ResearchNavItem[] {
-	return withUniqueSlugs(
-		entries.map((entry) => ({ slug: entry.slug, title: entry.title, target: { kind: "entry", entry } }))
-	);
+/** The given entries as the items already made for the section, each record once. */
+function pick(items: readonly ResearchItem[], entries: readonly ResearchEntry[]): ResearchItem[] {
+	return [...new Set(entries.map(({ id }) => id))]
+		.map((id) => items.find((item) => item.id === id))
+		.filter((item): item is ResearchItem => item !== undefined);
 }
 
-/** The Contents tree, in page order. Empty lists and sections are left out. */
 export function buildResearchSections(content: ResearchContent): ResearchSection[] {
-	const sections: ResearchSection[] = [
+	const projects = withUniqueSlugs(
+		content.projects.map((project) => ({ id: project.id, slug: project.slug, title: project.title, project }))
+	);
+	const itemsOf = (kind: ResearchEntry["kind"]): ResearchItem[] =>
+		withUniqueSlugs(
+			content.references
+				.filter((entry) => entry.kind === kind)
+				.map((entry) => ({ id: entry.id, slug: entry.slug, title: entry.title, entry }))
+		);
+	const papers = itemsOf("paper");
+	const patents = itemsOf("patent");
+	return [
 		{
 			id: "projects",
 			numeral: "I",
 			label: "Research Projects",
-			lists: [
-				{
-					id: "projects",
-					label: "",
-					itemName: "project",
-					items: withUniqueSlugs(
-						content.projects.map((project) => ({
-							slug: project.slug,
-							title: project.title,
-							target: { kind: "project", project },
-						}))
-					),
-				},
-			],
+			shortLabel: "Projects",
+			count: projects.length,
+			filters: [{ id: "all", label: "All", items: projects }],
 		},
 		{
 			id: "papers",
 			numeral: "II",
 			label: "Research Papers",
-			lists: [
-				{
-					id: "papers",
-					label: "Published Papers",
-					itemName: "published paper",
-					items: entryItems(content.publishedPapers),
-				},
-				{
-					id: "presentations",
-					label: "Papers Presented at Conferences",
-					itemName: "conference paper",
-					items: entryItems(content.conferencePapers),
-				},
+			shortLabel: "Papers",
+			count: papers.length,
+			filters: [
+				{ id: "all", label: "All", items: papers },
+				{ id: "published", label: "Published", items: pick(papers, content.publishedPapers) },
+				{ id: "presented", label: "Presented", items: pick(papers, content.conferencePapers) },
 			],
 		},
 		{
 			id: "patents",
 			numeral: "III",
 			label: "Patents",
-			lists: [
-				{
-					id: "patents",
-					label: "Published Patents",
-					itemName: "published patent",
-					items: entryItems(content.publishedPatents),
-				},
-				{
-					id: "filed-patents",
-					label: "Filed Patents",
-					itemName: "filed patent",
-					items: entryItems(content.filedPatents),
-				},
-			],
-		},
-		{
-			id: "references",
-			numeral: "IV",
-			label: "References",
-			lists: [
-				{
-					id: "references",
-					label: "",
-					itemName: "reference list",
-					items: content.referenceGroups.map((group) => ({
-						slug: group.id,
-						title: group.label,
-						meta: citationRange(group.entries),
-						target: { kind: "references", group },
-					})),
-				},
+			shortLabel: "Patents",
+			count: patents.length,
+			filters: [
+				{ id: "published", label: "Published", items: pick(patents, content.publishedPatents) },
+				{ id: "filed", label: "Filed", items: pick(patents, content.filedPatents) },
 			],
 		},
 	];
-	return sections
-		.map((section) => ({ ...section, lists: section.lists.filter((list) => list.items.length > 0) }))
-		.filter((section) => section.lists.length > 0);
 }
 
-/** Totals for the page header, each record counted once however many lists it appears in. */
-export function researchStatistics(content: ResearchContent): ResearchStatistic[] {
-	const unique = (entries: readonly { readonly id: string }[]): number =>
-		new Set(entries.map((entry) => entry.id)).size;
-	return [
-		{ section: "projects", label: "Projects", count: unique(content.projects) },
-		{
-			section: "papers",
-			label: "Papers",
-			count: unique([...content.publishedPapers, ...content.conferencePapers]),
-		},
-		{
-			section: "patents",
-			label: "Patents",
-			count: unique([...content.publishedPatents, ...content.filedPatents]),
-		},
-	];
+export function sectionOf(sections: readonly ResearchSection[], id: ResearchSectionId): ResearchSection {
+	return sections.find((section) => section.id === id) ?? sections[0];
 }
 
 export interface ResearchLocation {
 	readonly section: ResearchSection;
-	readonly list: ResearchList;
+	readonly filter: ResearchFilter;
+	/** Position in the filter; -1 when it is empty. */
 	readonly index: number;
-	readonly item: ResearchNavItem;
+	readonly item?: ResearchItem;
 }
 
-export function locate(
+export function locate(sections: readonly ResearchSection[], view: ResearchView): ResearchLocation {
+	const section = sectionOf(sections, view.section);
+	const filter = section.filters.find(({ id }) => id === view.filter) ?? section.filters[0];
+	const index = filter.items.findIndex(({ id }) => id === view.item);
+	return { section, filter, index, item: filter.items[index] };
+}
+
+/** Where a section starts: its first filter with entries, on the first entry (the index, for papers). */
+export function defaultView(sections: readonly ResearchSection[], id: ResearchSectionId): ResearchView {
+	const { filters } = sectionOf(sections, id);
+	const filter = filters.find(({ items }) => items.length > 0) ?? filters[0];
+	return filterView(id, filter);
+}
+
+export function filterView(section: ResearchSectionId, filter: ResearchFilter): ResearchView {
+	return { section, filter: filter.id, item: filter.items[0]?.id, reading: section !== "papers" };
+}
+
+/** Opens a record from anywhere, staying in the current filter when it is listed there. */
+export function viewOf(
 	sections: readonly ResearchSection[],
-	selection: Pick<ResearchSelection, "list" | "item">
-): ResearchLocation | undefined {
+	id: string,
+	current?: ResearchView
+): ResearchView | undefined {
 	for (const section of sections) {
-		const list = section.lists.find((candidate) => candidate.id === selection.list);
-		const index = list ? list.items.findIndex((item) => item.slug === selection.item) : -1;
-		if (list && index >= 0) return { section, list, index, item: list.items[index] };
+		const holders = section.filters.filter(({ items }) => items.some((item) => item.id === id));
+		if (holders.length > 0) {
+			const preferred =
+				current?.section === section.id ? holders.find((f) => f.id === current.filter) : undefined;
+			return { section: section.id, filter: (preferred ?? holders[0]).id, item: id, reading: true };
+		}
 	}
 	return undefined;
 }
 
-/** The first entry of a section, or of the whole page (the first research project) when none is given. */
-export function firstOf(
+/** The entry before or after the selected one in its filter, wrapping round; undefined when there is no other. */
+export function step(sections: readonly ResearchSection[], view: ResearchView, by: 1 | -1): ResearchView | undefined {
+	const { filter, index } = locate(sections, view);
+	const { length } = filter.items;
+	if (length < 2) return undefined;
+	return { ...view, item: filter.items[(Math.max(index, 0) + by + length) % length].id };
+}
+
+export interface IndexPage {
+	readonly items: readonly ResearchItem[];
+	/** Position of the page's first entry in the filter. */
+	readonly start: number;
+	/** 1-based. */
+	readonly page: number;
+	readonly pages: number;
+}
+
+export function indexPage(filter: ResearchFilter, index: number): IndexPage {
+	const start = Math.floor(Math.max(index, 0) / INDEX_PAGE_SIZE) * INDEX_PAGE_SIZE;
+	return {
+		items: filter.items.slice(start, start + INDEX_PAGE_SIZE),
+		start,
+		page: start / INDEX_PAGE_SIZE + 1,
+		pages: Math.max(1, Math.ceil(filter.items.length / INDEX_PAGE_SIZE)),
+	};
+}
+
+/** The view after turning the index one page; undefined at either end. */
+export function turnPage(
 	sections: readonly ResearchSection[],
-	id?: ResearchSectionId | ResearchListId
-): ResearchSelection | undefined {
-	const list =
-		sections.flatMap((section) => section.lists).find((candidate) => candidate.id === id) ??
-		sections.find((section) => section.id === id)?.lists[0] ??
-		(id === undefined ? sections[0]?.lists[0] : undefined);
-	return list ? { list: list.id, item: list.items[0].slug } : undefined;
+	view: ResearchView,
+	by: 1 | -1
+): ResearchView | undefined {
+	const { filter, index } = locate(sections, view);
+	const target = filter.items[indexPage(filter, index).start + by * INDEX_PAGE_SIZE] as ResearchItem | undefined;
+	return target ? { ...view, item: target.id } : undefined;
 }
 
-/** The reference list that holds a citation, with that reference pointed out. */
-export function referenceSelection(
-	sections: readonly ResearchSection[],
-	anchor: string
-): ResearchSelection | undefined {
-	const items = sections.find((section) => section.id === "references")?.lists[0]?.items ?? [];
-	const holder = items.find(
-		({ target }) =>
-			target.kind === "references" && target.group.entries.some((entry) => entry.referenceAnchor === anchor)
-	);
-	return holder ? { list: "references", item: holder.slug, reference: anchor } : undefined;
-}
+// ---------- Addresses ----------
 
-/** Where an entry is first listed; used to go from a reference to what it cites. */
-export function entrySelection(sections: readonly ResearchSection[], entryId: string): ResearchSelection | undefined {
-	for (const list of sections.flatMap((section) => section.lists)) {
-		const item = list.items.find(({ target }) => target.kind === "entry" && target.entry.id === entryId);
-		if (item) return { list: list.id, item: item.slug };
+/** The `section` value of each filter's address. Addresses shared from earlier versions of the page still work. */
+const ADDRESS_NAMES: readonly (readonly [string, ResearchSectionId, ResearchFilterId])[] = [
+	["projects", "projects", "all"],
+	["papers", "papers", "all"],
+	["published-papers", "papers", "published"],
+	["presentations", "papers", "presented"],
+	["patents", "patents", "published"],
+	["filed-patents", "patents", "filed"],
+];
+
+export function addressOf(sections: readonly ResearchSection[], view: ResearchView): string {
+	const { filter, index, item } = locate(sections, view);
+	const name = ADDRESS_NAMES.find(([, section, id]) => section === view.section && id === filter.id);
+	const params = new URLSearchParams({ section: name?.[0] ?? view.section });
+	if (view.reading) {
+		if (item) params.set("item", item.slug);
+	} else {
+		const { page } = indexPage(filter, index);
+		if (page > 1) params.set("page", String(page));
 	}
-	return undefined;
-}
-
-/**
- * Reads an address. An entry that has moved to another list (a filed patent that is now published) is still
- * found; an unknown entry opens the first of its section, and anything else opens the first project.
- */
-export function parseAddress(
-	sections: readonly ResearchSection[],
-	address: ResearchAddress
-): ResearchSelection | undefined {
-	const lists = sections.flatMap((section) => section.lists);
-	const wanted = lists.find((list) => list.id === address.section);
-	if (address.section === "references" && address.ref) {
-		const cited = referenceSelection(sections, `ref-${address.ref}`);
-		if (cited) return cited;
-	}
-	const { item } = address;
-	if (item) {
-		const holder = [...(wanted ? [wanted] : []), ...lists].find((list) =>
-			list.items.some((candidate) => candidate.slug === item)
-		);
-		if (holder) return { list: holder.id, item };
-	}
-	return (wanted ? firstOf(sections, wanted.id) : undefined) ?? firstOf(sections);
-}
-
-export function addressOf(selection: ResearchSelection): string {
-	const params = new URLSearchParams({ section: selection.list, item: selection.item });
-	if (selection.reference) params.set("ref", selection.reference.replace(/^ref-/, ""));
 	return `/research?${params.toString()}`;
 }
 
-export function sameSelection(a: ResearchSelection | undefined, b: ResearchSelection | undefined): boolean {
-	return a?.list === b?.list && a?.item === b?.item && a?.reference === b?.reference;
+/**
+ * Reads an address. An entry that has moved to another filter (a filed patent that is now published) is still
+ * found; an unknown entry opens its section, and anything else opens the first project.
+ */
+export function parseAddress(sections: readonly ResearchSection[], address: ResearchAddress): ResearchView {
+	const named = ADDRESS_NAMES.find(([name]) => name === address.section);
+	const cited = address.section === "references" && address.ref ? `ref-${address.ref}` : undefined;
+	// The named section first, in case entries of two sections share a name.
+	const ordered = [...sections].sort((a, b) => Number(b.id === named?.[1]) - Number(a.id === named?.[1]));
+	for (const section of ordered) {
+		for (const { items } of section.filters) {
+			const item = items.find(({ slug, entry }) =>
+				cited ? entry?.referenceAnchor === cited : !!address.item && slug === address.item
+			);
+			if (!item) continue;
+			const wanted = named && {
+				section: named[1],
+				filter: named[2],
+				reading: true,
+			};
+			return viewOf(sections, item.id, wanted) ?? defaultView(sections, "projects");
+		}
+	}
+	if (!named) return defaultView(sections, "projects");
+	const [, id, filterId] = named;
+	const filter = sectionOf(sections, id).filters.find((candidate) => candidate.id === filterId);
+	if (!filter || filter.items.length === 0) return defaultView(sections, id);
+	const page = Number(address.page);
+	const start = id !== "projects" && Number.isInteger(page) && page > 1 ? (page - 1) * INDEX_PAGE_SIZE : 0;
+	const first = filterView(id, filter);
+	return { ...first, item: (filter.items[start] as ResearchItem | undefined)?.id ?? first.item };
 }
 
-/** The entry before or after this one in its list, wrapping round; undefined when it is the only one. */
-export function neighbour(location: ResearchLocation, step: 1 | -1): ResearchNavItem | undefined {
-	const { items } = location.list;
-	return items.length > 1 ? items[(location.index + step + items.length) % items.length] : undefined;
+export function sameView(a: ResearchView, b: ResearchView): boolean {
+	return a.section === b.section && a.filter === b.filter && a.item === b.item && a.reading === b.reading;
 }
 
-/** Contents groups are keyed by kind, because a section and its first list can share an id. */
-export function sectionKey(id: ResearchSectionId): string {
-	return `section-${id}`;
+// ---------- Remembered reading position ----------
+
+/** Where the reader was: the view, how far down, and the margin note left open. */
+export interface ReadingState {
+	readonly view: ResearchView;
+	readonly y: number;
+	readonly note?: number;
 }
 
-export function listKey(id: ResearchListId): string {
-	return `list-${id}`;
+export interface SavedReading {
+	readonly current: ResearchSectionId;
+	readonly sections: Readonly<Partial<Record<ResearchSectionId, ReadingState>>>;
+	/** Scroll position of the paper index, for returning from a paper. */
+	readonly indexY: number;
 }
 
-/** The Contents groups that must be open for the selected entry to be visible. */
-export function openGroupsFor(
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
+}
+
+function validReading(
 	sections: readonly ResearchSection[],
-	selection: ResearchSelection | undefined
-): string[] {
-	const location = selection ? locate(sections, selection) : undefined;
-	return location ? [sectionKey(location.section.id), listKey(location.list.id)] : [];
+	id: ResearchSectionId,
+	raw: unknown
+): ReadingState | undefined {
+	if (!isRecord(raw) || !isRecord(raw.view)) return undefined;
+	const { filter: filterId, item, reading } = raw.view;
+	const filter = sectionOf(sections, id).filters.find((candidate) => candidate.id === filterId);
+	// The entry was removed or moved elsewhere: the section opens at its start instead.
+	if (!filter?.items.some((candidate) => candidate.id === item)) return undefined;
+	return {
+		view: {
+			section: id,
+			filter: filter.id,
+			item: String(item),
+			reading: id === "papers" ? reading === true : true,
+		},
+		y: typeof raw.y === "number" && Number.isFinite(raw.y) ? Math.max(0, raw.y) : 0,
+		...(typeof raw.note === "number" ? { note: raw.note } : {}),
+	};
+}
+
+/** Reads what sessionStorage kept, dropping anything that no longer matches the content. */
+export function readSaved(sections: readonly ResearchSection[], raw: string | null): SavedReading | undefined {
+	if (!raw) return undefined;
+	let data: unknown;
+	try {
+		data = JSON.parse(raw);
+	} catch {
+		return undefined;
+	}
+	if (!isRecord(data) || !isRecord(data.sections)) return undefined;
+	const stored = data.sections;
+	const states: Partial<Record<ResearchSectionId, ReadingState>> = {};
+	sections.forEach(({ id }) => {
+		const state = validReading(sections, id, stored[id]);
+		if (state) states[id] = state;
+	});
+	const current = sections.find(({ id }) => id === data.current)?.id;
+	if (!current) return undefined;
+	const indexY = typeof data.indexY === "number" && Number.isFinite(data.indexY) ? Math.max(0, data.indexY) : 0;
+	return { current, sections: states, indexY };
+}
+
+// ---------- References and contributors ----------
+
+/** Papers and patents matching every word of a search: title, person, [number], patent number, DOI or venue. */
+export function searchReferences(references: readonly ResearchEntry[], query: string): ResearchEntry[] {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	return references.filter((entry) => {
+		const text = [
+			`[${entry.number}]`,
+			entry.title,
+			...[...entry.people, ...entry.teamPeople].map(({ name }) => name),
+			entry.status,
+			...entry.facts.map(({ value }) => value),
+		]
+			.join(" ")
+			.toLowerCase();
+		return words.every((word) => text.includes(word));
+	});
+}
+
+export interface Contributions {
+	readonly papers: readonly ResearchEntry[];
+	readonly patents: readonly ResearchEntry[];
+}
+
+/** Everything a person is credited on, in citation order. */
+export function contributionsOf(references: readonly ResearchEntry[], personId: string): Contributions {
+	const credited = references.filter((entry) =>
+		[...entry.people, ...entry.teamPeople].some(({ id }) => id === personId)
+	);
+	return {
+		papers: credited.filter(({ kind }) => kind === "paper"),
+		patents: credited.filter(({ kind }) => kind === "patent"),
+	};
+}
+
+/** Two digits, like the prototype's counters: 01, 02, ... 14. */
+export function twoDigits(value: number): string {
+	return String(value).padStart(2, "0");
 }

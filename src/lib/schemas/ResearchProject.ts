@@ -1,6 +1,7 @@
 import type { Rule } from "sanity";
 
 import {
+	researchAnnotationsField,
 	researchInternalNoteField,
 	researchOrderField,
 	researchOrderings,
@@ -32,13 +33,45 @@ export default {
 				"What the project is and what it is for. Leave empty if not yet written; the page then shows [To be filled].",
 			validation: (rule: Rule): Rule => rule.max(1200),
 		},
+		researchAnnotationsField,
+		{
+			title: "Technical notes",
+			name: "technicalNotes",
+			type: "array",
+			description:
+				"Short headed paragraphs under the project, ideally three (drag to reorder). Completed work only: do not list future plans or claim trials, approvals or results that have not happened.",
+			of: [
+				{
+					type: "object",
+					name: "technicalNote",
+					title: "Technical note",
+					fields: [
+						{
+							title: "Heading",
+							name: "title",
+							type: "string",
+							description: "Two or three words, e.g. Soil sensing.",
+							validation: (rule: Rule): Rule => rule.required().max(60),
+						},
+						{
+							title: "Text",
+							name: "text",
+							type: "text",
+							rows: 3,
+							validation: (rule: Rule): Rule => rule.required().max(500),
+						},
+					],
+					preview: { select: { title: "title", subtitle: "text" } },
+				},
+			],
+		},
 		{
 			title: "Key achievements",
 			name: "achievements",
 			type: "array",
 			of: [{ type: "text", rows: 2, validation: (rule: Rule): Rule => rule.max(300) }],
 			description:
-				"Completed technical achievements, one per item (drag to reorder). Do not list future plans or claim trials, approvals or results that have not happened.",
+				"Shown under Technical notes, without headings, only when no technical notes are entered above. Completed achievements, one per item (drag to reorder).",
 		},
 		{
 			title: "Images",

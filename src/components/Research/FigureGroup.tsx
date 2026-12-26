@@ -1,6 +1,5 @@
 "use client";
 
-import { Maximize2 } from "lucide-react";
 import Image from "next/image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
@@ -50,22 +49,19 @@ function captionOf(figure: ResearchFigure): string {
  *
  * Selecting an image opens it enlarged in a modal dialog that fades in and out (instantly with reduced
  * motion). The viewer zooms with the wheel, a double click or tap, a pinch or its buttons, pans by dragging
- * when zoomed, moves between the entry's images with Previous and Next, the arrow keys or a swipe, and closes
+ * when zoomed, moves between the entry's images with Previous and Next or a swipe, and closes
  * with its Close button, a click outside the image or Escape. Focus returns to the image that opened it.
  */
 export default function FigureGroup({
 	figures,
 	title,
 	priority,
-	diagram = false,
 }: {
 	readonly figures: readonly ResearchFigure[];
 	/** What the figures show, for the viewer's accessible name, e.g. "RMMD V2". */
 	readonly title: string;
 	/** Load the first image early: it is part of the first screen. */
 	readonly priority: boolean;
-	/** Labelled diagrams: keeps the enlarge icon off the image. */
-	readonly diagram?: boolean;
 }): React.JSX.Element {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -202,22 +198,6 @@ export default function FigureGroup({
 		return (): void => stage.removeEventListener("wheel", onWheel);
 	}, [fromStageCentre, setView, zoomAbout]);
 
-	const onKeyDown = (event: React.KeyboardEvent<HTMLDialogElement>): void => {
-		const actions: Partial<Record<string, () => void>> = {
-			ArrowRight: () => go(1),
-			ArrowLeft: () => go(-1),
-			"+": () => zoomBy(ZOOM_STEP),
-			"=": () => zoomBy(ZOOM_STEP),
-			"-": () => zoomBy(1 / ZOOM_STEP),
-			"0": () => setView(FIT),
-		};
-		const action = actions[event.key];
-		if (!action || event.altKey || event.metaKey || event.ctrlKey) return;
-		if (event.key.startsWith("Arrow") && count < 2) return;
-		event.preventDefault();
-		action();
-	};
-
 	const startGesture = (): void => {
 		const points = [...pointers.current.values()];
 		if (points.length === 0) {
@@ -304,15 +284,16 @@ export default function FigureGroup({
 	};
 
 	const zoomed = view.scale > 1;
+	// Width to height of the images stacked together, so a set of two is no taller than a single one.
+	const ratio = 1 / figures.reduce((sum, { width, height }) => sum + height / width, 0);
 
 	return (
-		<div className={count > 1 ? styles.figureSet : undefined}>
+		<div className={styles.figureSet} style={{ "--figure-ratio": ratio } as React.CSSProperties}>
 			{figures.map((figure, position) => (
-				<figure key={figure.key} className={styles.figure} data-diagram={diagram ? "true" : "false"}>
+				<figure key={figure.key} className={styles.figure}>
 					<button
 						type="button"
 						className={styles.figureButton}
-						style={{ "--figure-ratio": figure.width / figure.height } as React.CSSProperties}
 						onClick={(): void => open(position)}
 						aria-haspopup="dialog"
 						aria-label={`Enlarge ${figure.label}: ${figure.caption}`}>
@@ -323,11 +304,8 @@ export default function FigureGroup({
 							height={figure.height}
 							alt={figure.alt}
 							{...(priority && position === 0 ? { priority: true } : { loading: "lazy" as const })}
-							sizes="(max-width: 1023px) 100vw, 70vw"
+							sizes="(max-width: 760px) 90vw, 60vw"
 						/>
-						<span className={styles.enlarge} aria-hidden="true">
-							<Maximize2 className={styles.enlargeIcon} strokeWidth={1.75} focusable="false" />
-						</span>
 					</button>
 					<figcaption className={styles.caption}>{captionOf(figure)}</figcaption>
 				</figure>
@@ -340,8 +318,7 @@ export default function FigureGroup({
 				aria-label={current ? `${current.label}, ${title}, enlarged` : `${title}, enlarged`}
 				onClose={onClose}
 				onCancel={onCancel}
-				onClick={onDialogClick}
-				onKeyDown={onKeyDown}>
+				onClick={onDialogClick}>
 				<div className={styles.viewerTop}>
 					<button type="button" className={styles.viewerButton} onClick={requestClose}>
 						Close
